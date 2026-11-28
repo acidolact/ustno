@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <string name="english_ime_name">Устно Клавиатура debug</string>
+    <string name="ustno_spell_checker_service_name">Устно Клавиатура debug: проверка правописания</string>
+    <string name="ustno_ime_settings">Устно Клавиатура debug: настройки</string>
+    <string name="ustno_spell_checker_settings">Устно Клавиатура debug: настройки проверки орфографии</string>
+</resources>

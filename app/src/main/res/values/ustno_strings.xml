@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- App and keyboard name of this fork. Translated to Russian only. -->
+    <string name="english_ime_name">Ustno Keyboard</string>
+    <!-- Name of the Android spell checker service -->
+    <string name="ustno_spell_checker_service_name">Ustno Keyboard Spell Checker</string>
+    <!-- Title of the keyboard settings screen -->
+    <string name="ustno_ime_settings">Ustno Keyboard Settings</string>
+    <!-- Title of the spell checker settings screen -->
+    <string name="ustno_spell_checker_settings">Ustno Keyboard Spell Checker Settings</string>
+</resources>

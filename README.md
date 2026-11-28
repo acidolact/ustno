@@ -1,3 +1,9 @@
+# Ustno Keyboard
+Ustno Keyboard is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard) 4.2.
+It is distributed under the GNU General Public License v3.0 (GPL-3.0), see [LICENSE](LICENSE).
+It uses its own application id, `dev.ustno.keyboard`, and installs next to HeliBoard.
+The rest of this file is the original HeliBoard README.
+
 # HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
