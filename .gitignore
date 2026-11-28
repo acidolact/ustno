@@ -15,3 +15,10 @@ tools/*.txt
 *.patch
 *.diff
 *.sh
+
+# ustno-keyboard
+!tasks/tools/*.sh
+/.work/
+/backup-*/
+/tasks/board/index.html
+__pycache__/

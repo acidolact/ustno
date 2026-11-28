@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет: клавиатура с голосом</title>
+<style>
+  :root { --page:#e9edf2; --ink:#1b232c; --screen:#0e1116; --panel:#161b22; --key:#2b343f; --fn:#1f2731; --text:#e8eef4; --muted:#8b9aab; --accent:#3ddc97; --hot:#c23b3b; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--page); color:var(--ink); font:15px/1.4 system-ui, sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 20px; }
+  .row-phones { display:flex; flex-wrap:wrap; gap:24px; }
+  figure { margin:0; width:360px; max-width:100%; }
+  figcaption { margin-bottom:8px; font-weight:600; }
+  .phone { background:var(--screen); color:var(--text); border-radius:28px; overflow:hidden; border:6px solid #000; }
+  .field { height:150px; padding:24px 18px; font-size:17px; }
+  .field span { border-right:2px solid var(--accent); padding-right:1px; }
+  .kb { background:var(--panel); padding:6px 4px 28px; height:316px; display:flex; flex-direction:column; gap:7px; }
+  .bar { display:flex; align-items:center; height:38px; color:var(--muted); }
+  .bar div { flex:1; text-align:center; }
+  .bar .icon { flex:0 0 44px; }
+  .bar .mic { color:#06150e; background:var(--accent); border-radius:19px; height:34px; display:flex; align-items:center; justify-content:center; }
+  .keys { display:flex; gap:4px; height:44px; justify-content:center; }
+  .keys.num { height:36px; }
+  .k { flex:1; min-width:0; background:var(--key); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:19px; }
+  .k.fn { background:var(--fn); font-size:15px; }
+  .k.w15 { flex:1.4; }
+  .k.space { flex:5; font-size:13px; color:var(--muted); }
+  .k.enter { background:var(--accent); color:#06150e; }
+  .voice { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+  .big { width:92px; height:92px; border-radius:50%; background:var(--hot); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 12px rgba(194,59,59,.22); }
+  .status { color:var(--text); }
+  svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+  .big svg { width:42px; height:42px; }
+</style>
+</head>
+<body>
+<h1>Клавиатура HeliBoard с голосом Устно</h1>
+<p>Это нарисованный макет задуманного вида. Такого приложения пока нет.</p>
+<div class="row-phones">
+
+  <figure>
+    <figcaption>1. Обычный набор</figcaption>
+    <div class="phone">
+      <div class="field"><span>Привет, буду через</span></div>
+      <div class="kb" data-state="typing">
+        <div class="bar"><div class="icon">⚙</div><div>через</div><div>черед</div><div>черта</div><div class="icon mic"></div></div>
+        <div class="keys num" data-keys="1234567890"></div>
+        <div class="keys" data-keys="йцукенгшщзх"></div>
+        <div class="keys" data-keys="фывапролджэ"></div>
+        <div class="keys" data-keys="ячсмитьбю" data-wrap="⇧,⌫"></div>
+        <div class="keys"><div class="k fn w15">?123</div><div class="k fn">,</div><div class="k space">Русский</div><div class="k fn">.</div><div class="k enter w15">↵</div></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>2. Нажали микрофон</figcaption>
+    <div class="phone">
+      <div class="field"><span>Привет, буду через</span></div>
+      <div class="kb">
+        <div class="voice">
+          <div class="status">Слушаю…</div>
+          <div class="big mic"></div>
+          <div class="status" style="color:var(--muted)">Пауза завершит фразу</div>
+        </div>
+        <div class="keys"><div class="k fn">абв</div><div class="k space">пробел</div><div class="k fn">⌫</div><div class="k enter">↵</div></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <figcaption>3. Текст вставлен, буквы вернулись</figcaption>
+    <div class="phone">
+      <div class="field"><span>Привет, буду через двадцать минут.</span></div>
+      <div class="kb">
+        <div class="bar"><div class="icon">⚙</div><div>Я</div><div>Не</div><div>Жди</div><div class="icon mic"></div></div>
+        <div class="keys num" data-keys="1234567890"></div>
+        <div class="keys" data-keys="йцукенгшщзх"></div>
+        <div class="keys" data-keys="фывапролджэ"></div>
+        <div class="keys" data-keys="ячсмитьбю" data-wrap="⇧,⌫"></div>
+        <div class="keys"><div class="k fn w15">?123</div><div class="k fn">,</div><div class="k space">Русский</div><div class="k fn">.</div><div class="k enter w15">↵</div></div>
+      </div>
+    </div>
+  </figure>
+
+  <figure style="width:700px">
+    <figcaption>4. Раскрытый Fold: разделенная клавиатура</figcaption>
+    <div class="phone">
+      <div class="field"><span>Привет, буду через двадцать минут.</span></div>
+      <div class="kb">
+        <div class="bar"><div class="icon">⚙</div><div>Я</div><div>Не</div><div>Жди</div><div class="icon mic"></div></div>
+        <div class="keys num" data-keys="12345" data-right="67890"></div>
+        <div class="keys" data-keys="йцукен" data-right="гшщзх"></div>
+        <div class="keys" data-keys="фывап" data-right="ролджэ"></div>
+        <div class="keys" data-keys="ячсм" data-right="итьбю" data-wrap="⇧,⌫"></div>
+        <div class="keys"><div class="k fn w15">?123</div><div class="k fn">,</div><div class="k space">Русский</div><div style="flex:3"></div><div class="k space">пробел</div><div class="k fn">.</div><div class="k enter w15">↵</div></div>
+      </div>
+    </div>
+  </figure>
+</div>
+<script>
+  const key = (t, cls) => { const d = document.createElement('div'); d.className = 'k' + (cls ? ' ' + cls : ''); d.textContent = t; return d; };
+  document.querySelectorAll('[data-keys]').forEach(row => {
+    const wrap = row.dataset.wrap ? row.dataset.wrap.split(',') : null;
+    if (wrap) row.append(key(wrap[0], 'fn w15'));
+    [...row.dataset.keys].forEach(c => row.append(key(c)));
+    if (row.dataset.right) {
+      const gap = document.createElement('div'); gap.style.flex = '3'; row.append(gap);
+      [...row.dataset.right].forEach(c => row.append(key(c)));
+    }
+    if (wrap) row.append(key(wrap[1], 'fn w15'));
+  });
+  const mic = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  document.querySelectorAll('.mic').forEach(m => m.innerHTML = mic);
+</script>
+</body>
+</html>
