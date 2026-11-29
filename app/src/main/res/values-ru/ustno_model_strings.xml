@@ -4,21 +4,4 @@
 -->
 <resources>
     <string name="ustno_voice_input">Голосовой ввод</string>
-    <string name="ustno_model_category">Модель распознавания (GigaAM v4)</string>
-    <string name="ustno_model_ready">Модель готова</string>
-    <string name="ustno_model_not_ready">Модель не готова: не хватает файлов</string>
-    <string name="ustno_model_file_installed">Установлен, %s</string>
-    <string name="ustno_model_file_missing">Не установлен, %s</string>
-    <string name="ustno_model_hint">Скачайте со страницы скачивания три файла: %s. Остальные файлы не нужны. Затем выберите их здесь, все сразу или по одному (чтобы выбрать несколько, удерживайте файл).</string>
-    <string name="ustno_model_choose">Выбрать файлы</string>
-    <string name="ustno_model_download_page">Открыть страницу скачивания</string>
-    <string name="ustno_model_no_app">На телефоне нет приложения, которое может это открыть</string>
-    <string name="ustno_model_progress">Файл %1$d из %2$d. Это может занять некоторое время.</string>
-    <string name="ustno_model_copying">Копирование %1$s: %2$d%%</string>
-    <string name="ustno_model_checking">Проверка %1$s…</string>
-    <string name="ustno_model_result_installed">%1$s: проверен и сохранен как %2$s</string>
-    <string name="ustno_model_result_damaged">%1$s: содержимое не совпадает с %2$s. Файл поврежден или другой версии, скачайте его заново.</string>
-    <string name="ustno_model_result_wrong_size">%1$s: размер не совпадает с %2$s. Файл скачан не полностью или относится к другой модели.</string>
-    <string name="ustno_model_result_unknown">%1$s: это не один из файлов модели</string>
-    <string name="ustno_model_result_failed">%1$s: не удалось прочитать или сохранить файл. Проверьте свободное место (модель занимает %2$s) и выберите файл еще раз.</string>
 </resources>
