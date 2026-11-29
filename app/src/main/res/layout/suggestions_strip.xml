@@ -13,6 +13,7 @@
         android:orientation="horizontal"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_toStartOf="@+id/ustno_voice_button"
         android:hapticFeedbackEnabled="false"
         android:soundEffectsEnabled="false">
         <!-- Provide audio and haptic feedback by ourselves based on the keyboard settings.
@@ -64,4 +65,5 @@
             style="?attr/suggestionWordStyle">
         </LinearLayout>
     </LinearLayout>
+    <include layout="@layout/ustno_voice_strip" />
 </merge>

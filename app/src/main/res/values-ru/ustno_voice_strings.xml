@@ -3,22 +3,17 @@
     SPDX-License-Identifier: GPL-3.0-only
 -->
 <resources>
-    <string name="ustno_dictation_preparing">Подготовка…</string>
-    <string name="ustno_dictation_listening">Слушаю…</string>
-    <string name="ustno_dictation_pause_hint">Пауза завершит фразу</string>
-    <string name="ustno_dictation_recognizing">Распознаю…</string>
-    <string name="ustno_dictation_tap_to_speak">Нажмите на микрофон и говорите</string>
-    <string name="ustno_dictation_locked">Голосовой ввод заработает после первой разблокировки телефона</string>
-    <string name="ustno_dictation_need_mic">Нет доступа к микрофону. Разрешите его и нажмите на микрофон.</string>
-    <string name="ustno_dictation_need_model">Модель распознавания не готова. Откройте Настройки → Голосовой ввод.</string>
-    <string name="ustno_dictation_nothing_heard">Ничего не распознано. Нажмите на микрофон, чтобы повторить.</string>
-    <string name="ustno_dictation_mic_error">Не удалось записать звук. Нажмите на микрофон, чтобы повторить.</string>
-    <string name="ustno_dictation_recognition_error">Ошибка распознавания. Нажмите на микрофон, чтобы повторить.</string>
-    <string name="ustno_dictation_open_settings">Открыть настройки клавиатуры</string>
-    <string name="ustno_dictation_letters">абв</string>
-    <string name="ustno_dictation_space">пробел</string>
-    <string name="ustno_dictation_delete">Стереть</string>
-    <string name="ustno_dictation_enter">Ввод</string>
-    <string name="ustno_dictation_start">Начать диктовку</string>
-    <string name="ustno_dictation_stop">Закончить диктовку</string>
+    <string name="ustno_ptt_button">Удерживайте для диктовки</string>
+    <string name="ustno_ptt_recording">Говорите. Отпустите, чтобы вставить</string>
+    <string name="ustno_ptt_recognizing">Распознаю…</string>
+    <string name="ustno_ptt_recognizing_limit">Предел %1$d с. Распознаю…</string>
+    <string name="ustno_ptt_hold">Удерживайте и говорите</string>
+    <string name="ustno_ptt_use_button">Для диктовки удерживайте круглую кнопку микрофона над буквами</string>
+    <string name="ustno_ptt_locked">Голосовой ввод заработает после первой разблокировки телефона</string>
+    <string name="ustno_ptt_need_mic">Разрешите доступ к микрофону и удерживайте кнопку снова</string>
+    <string name="ustno_ptt_need_model">Модель распознавания не готова</string>
+    <string name="ustno_ptt_nothing_heard">Ничего не распознано</string>
+    <string name="ustno_ptt_mic_error">Не удалось записать звук</string>
+    <string name="ustno_ptt_recognition_error">Ошибка распознавания</string>
+    <string name="ustno_ptt_limit">Запись остановлена: предел %1$d с</string>
 </resources>

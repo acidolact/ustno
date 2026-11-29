@@ -9,88 +9,49 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UtteranceTest {
-    private fun utterance(maxSamples: Int = 100) = Utterance(maxSamples, pauseSamples = 6, minSamples = 4)
+    private fun utterance(maxSamples: Int = 100) = Utterance(maxSamples, minSamples = 4)
 
     private fun frame(value: Float = 0.5f) = floatArrayOf(value, value)
 
     @Test
-    fun pauseAfterSpeechEndsThePhraseOnce() {
-        val phrase = utterance()
-        assertFalse(phrase.add(frame(), true))
-        assertFalse(phrase.add(frame(), false))
-        assertFalse(phrase.add(frame(), false))
-        assertTrue(phrase.add(frame(), false))
-        assertFalse(phrase.add(frame(), false))
-        assertEquals(8, phrase.take(byUser = false)?.size)
-    }
-
-    @Test
-    fun silenceBeforeSpeechDoesNotEndThePhrase() {
-        val phrase = utterance()
-        repeat(20) { assertFalse(phrase.add(frame(), false)) }
-    }
-
-    @Test
-    fun speechStartsThePauseAnew() {
-        val phrase = utterance()
-        phrase.add(frame(), true)
-        phrase.add(frame(), false)
-        phrase.add(frame(), false)
-        phrase.add(frame(), true)
-        assertFalse(phrase.add(frame(), false))
-        assertFalse(phrase.add(frame(), false))
-        assertTrue(phrase.add(frame(), false))
-    }
-
-    @Test
-    fun lengthLimitEndsThePhrase() {
+    fun lengthLimitIsReportedOnce() {
         val phrase = utterance(maxSamples = 5)
-        assertFalse(phrase.add(frame(), null))
-        assertFalse(phrase.add(frame(), null))
-        assertTrue(phrase.add(frame(), null))
-        assertEquals(5, phrase.take(byUser = false)?.size)
+        assertFalse(phrase.add(frame()))
+        assertFalse(phrase.add(frame()))
+        assertTrue(phrase.add(frame()))
+        assertFalse(phrase.add(frame()))
+        assertEquals(5, phrase.take()?.size)
     }
 
     @Test
-    fun takeKeepsTheOrderAndForgetsTheAudio() {
+    fun takeHandsOutTheAudioInOrder() {
         val phrase = utterance()
-        phrase.add(frame(0.1f), true)
-        phrase.add(frame(0.2f), true)
-        assertArrayEquals(floatArrayOf(0.1f, 0.1f, 0.2f, 0.2f), phrase.take(byUser = true), 0f)
-        assertNull(phrase.take(byUser = true))
-        assertFalse(phrase.add(frame(), true))
+        phrase.add(frame(0.1f))
+        phrase.add(frame(0.2f))
+        assertArrayEquals(floatArrayOf(0.1f, 0.1f, 0.2f, 0.2f), phrase.take(), 0f)
     }
 
     @Test
-    fun tooShortIsDropped() {
+    fun tooShortAudioIsNotWorthRecognizing() {
         val phrase = utterance()
-        phrase.add(frame(), true)
-        assertNull(phrase.take(byUser = true))
+        phrase.add(frame())
+        assertNull(phrase.take())
     }
 
     @Test
-    fun noSpeechIsDroppedUnlessTheUserFinished() {
-        val automatic = utterance()
-        repeat(4) { automatic.add(frame(), false) }
-        assertNull(automatic.take(byUser = false))
-
-        val byUser = utterance()
-        repeat(4) { byUser.add(frame(), false) }
-        assertEquals(8, byUser.take(byUser = true)?.size)
-    }
-
-    @Test
-    fun withoutDetectorEverythingIsKept() {
+    fun takenAudioIsForgotten() {
         val phrase = utterance()
-        repeat(4) { phrase.add(frame(), null) }
-        assertEquals(8, phrase.take(byUser = false)?.size)
+        repeat(3) { phrase.add(frame()) }
+        phrase.take()
+        assertNull(phrase.take())
     }
 
     @Test
-    fun clearedPhraseTakesNothing() {
+    fun clearedAudioIsGoneAndNothingIsAddedLater() {
         val phrase = utterance()
-        repeat(4) { phrase.add(frame(), true) }
+        repeat(3) { phrase.add(frame()) }
         phrase.clear()
-        assertNull(phrase.take(byUser = true))
+        repeat(3) { assertFalse(phrase.add(frame())) }
+        assertNull(phrase.take())
     }
 }
