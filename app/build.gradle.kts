@@ -1,4 +1,6 @@
 import com.android.build.api.variant.ApplicationVariant
+import java.net.URI
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -6,18 +8,71 @@ plugins {
     kotlin("plugin.compose") version "2.4.0"
 }
 
+/** Puts the file at [url] into [outputFile] and accepts it only if its SHA-256 is [sha256]. */
+abstract class DownloadVerifiedFile : DefaultTask() {
+    @get:Input
+    abstract val url: Property<String>
+
+    @get:Input
+    abstract val sha256: Property<String>
+
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun download() {
+        val target = outputFile.get().asFile
+        if (target.isFile && hash(target) == sha256.get()) return
+        target.delete()
+        target.parentFile.mkdirs()
+        val part = File(target.parentFile, target.name + ".part")
+        val connection = URI(url.get()).toURL().openConnection()
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 60_000
+        connection.getInputStream().use { input ->
+            part.outputStream().use { output -> input.copyTo(output) }
+        }
+        val actual = hash(part)
+        if (actual != sha256.get()) {
+            part.delete()
+            throw GradleException("SHA-256 mismatch for ${url.get()}: expected ${sha256.get()}, got $actual")
+        }
+        if (!part.renameTo(target)) throw GradleException("Cannot save ${target.path}")
+    }
+
+    private fun hash(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+// sherpa-onnx (speech recognition) is neither on Maven nor kept in git: the AAR comes from the official release.
+val downloadSherpaOnnx = tasks.register<DownloadVerifiedFile>("downloadSherpaOnnx") {
+    url.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar")
+    sha256.set("633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96")
+    outputFile.set(layout.buildDirectory.file("sherpa-onnx/sherpa-onnx-1.13.8.aar"))
+}
+
 android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "dev.ustno.keyboard"
         minSdk = 21
         targetSdk = 37
         versionCode = 4201
         versionName = "4.2"
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.addAll(listOf("arm64-v8a"))
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
@@ -135,6 +190,9 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("sh.calvin.reorderable:reorderable:3.1.0") // for easier re-ordering
     implementation("com.github.skydoves:colorpicker-compose:1.1.3") // for user-defined colors, newer requires minSdk 23
+
+    // speech recognition: the AAR is downloaded and verified by downloadSherpaOnnx
+    implementation(files(downloadSherpaOnnx.flatMap { it.outputFile }))
 
     // test
     testImplementation(kotlin("test"))

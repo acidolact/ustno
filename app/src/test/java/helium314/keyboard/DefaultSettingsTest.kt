@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard
+
+import helium314.keyboard.latin.common.Constants.Separators
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.utils.ToolbarKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class DefaultSettingsTest {
+    @Test fun numberRowIsShownByDefault() {
+        assertTrue(Defaults.PREF_SHOW_NUMBER_ROW)
+    }
+
+    @Test fun keyBordersAreEnabledByDefault() {
+        assertTrue(Defaults.PREF_THEME_KEY_BORDERS)
+    }
+
+    @Test fun onlyVoiceKeyIsPinnedByDefault() {
+        val enabled = Defaults.PREF_PINNED_TOOLBAR_KEYS.split(Separators.ENTRY)
+            .filter { it.endsWith(Separators.KV + true) }
+        assertEquals(listOf(ToolbarKey.VOICE.name + Separators.KV + true), enabled)
+    }
+
+    @Test fun allToolbarKeysCanStillBePinned() {
+        val names = Defaults.PREF_PINNED_TOOLBAR_KEYS.split(Separators.ENTRY)
+            .map { it.substringBefore(Separators.KV) }
+        assertEquals(ToolbarKey.entries.filterNot { it == ToolbarKey.CLOSE_HISTORY }.map { it.name }, names)
+    }
+
+    @Test fun voiceKeyStaysInExpandedToolbar() {
+        val entries = Defaults.PREF_TOOLBAR_KEYS.split(Separators.ENTRY)
+        assertTrue(ToolbarKey.VOICE.name + Separators.KV + true in entries)
+    }
+}

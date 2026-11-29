@@ -12,3 +12,6 @@
 # after upgrading to gradle 8, stack traces contain "unknown source"
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
+
+# sherpa-onnx (speech recognition): its native code reads fields of these classes by name
+-keep class com.k2fsa.sherpa.onnx.** { *; }

@@ -1,0 +1,74 @@
+name: CI
+
+# The checks for every push to main, task/** and check/** and for runs started
+# by hand: no source manifest asks for the internet permission, and the unit
+# tests pass. The APK is built and signed by the Android workflow (android.yml).
+# A branch is merged only when both are green. The tests run on Java 21:
+# Robolectric needs it for Android SDK 36 (app/src/test/resources).
+
+on:
+  push:
+    branches: [main, "task/**", "check/**"]
+    paths-ignore: ["docs/**", "tasks/**", "mockup/**", "README.md", "CONTRIBUTING.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    name: No internet permission
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # The merged manifest of the built APK is checked in android.yml.
+      - name: Source manifests
+        run: |
+          mapfile -t manifests < <(find app/src -name AndroidManifest.xml)
+          test "${#manifests[@]}" -gt 0 || { echo "::error::No AndroidManifest.xml under app/src"; exit 1; }
+          if grep -Hn "android\.permission\.INTERNET" "${manifests[@]}"; then
+            echo "::error::A source manifest mentions android.permission.INTERNET"
+            exit 1
+          fi
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # The checked-in wrapper jar runs first in the build; it must be an official Gradle release.
+      - uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      # Gradle itself and the Android dependencies, from the Actions cache (the open-source cache
+      # provider; saved by main only), instead of downloading them on every build.
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          validate-wrappers: false
+          add-job-summary: on-failure
+
+      - name: Unit tests
+        run: ./gradlew testRunTestsUnitTest
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: UstnoKeyboard-test-reports-${{ github.sha }}
+          retention-days: 7
+          # Not an error: a build that stops before the tests writes no reports.
+          if-no-files-found: warn
+          path: |
+            app/build/reports/
+            app/build/test-results/
