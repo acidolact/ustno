@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Title of the voice input settings screen. Translated to Russian only. -->
+    <string name="ustno_voice_input">Voice input</string>
+    <string name="ustno_model_category">Speech recognition model (GigaAM v4)</string>
+    <string name="ustno_model_ready">Model is ready</string>
+    <string name="ustno_model_not_ready">Model is not ready: files are missing</string>
+    <!-- %s: file size -->
+    <string name="ustno_model_file_installed">Installed, %s</string>
+    <string name="ustno_model_file_missing">Not installed, %s</string>
+    <!-- %s: names of the files -->
+    <string name="ustno_model_hint">Download these three files from the download page: %s. No other files are needed. Then choose them here, all at once or one by one (touch and hold a file to select several).</string>
+    <string name="ustno_model_choose">Choose files</string>
+    <string name="ustno_model_download_page">Open download page</string>
+    <string name="ustno_model_no_app">No app on this phone can open this</string>
+    <!-- number of the current file and number of chosen files -->
+    <string name="ustno_model_progress">File %1$d of %2$d. This may take a while.</string>
+    <!-- file name and percent -->
+    <string name="ustno_model_copying">Copying %1$s: %2$d%%</string>
+    <string name="ustno_model_checking">Verifying %1$s…</string>
+    <!-- name of the chosen file and name of the model file -->
+    <string name="ustno_model_result_installed">%1$s: verified and saved as %2$s</string>
+    <string name="ustno_model_result_damaged">%1$s: the content does not match %2$s. The file is damaged or of another version, download it again.</string>
+    <string name="ustno_model_result_wrong_size">%1$s: the size does not match %2$s. The download is incomplete or the file belongs to another model.</string>
+    <!-- name of the chosen file -->
+    <string name="ustno_model_result_unknown">%1$s: this is not one of the model files</string>
+    <!-- name of the chosen file and size of the whole model -->
+    <string name="ustno_model_result_failed">%1$s: could not read or save the file. Check the free space (the model takes %2$s) and choose the file again.</string>
+</resources>
