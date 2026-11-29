@@ -1,0 +1,145 @@
+name: Android
+
+# Builds the Ustno Keyboard APK (the debugNoMinify build) for every push to
+# main, task/** and check/** and for runs started by hand, and fails if the
+# built APK asks for the internet permission. The APK is signed with the key
+# from the USTNO_ANDROID_CI_KEYSTORE_* secrets, so that a new build installs
+# over the previous one, or with a throwaway key when they aren't set
+# (docs/github-build.md). Nothing is released or published.
+#
+# The key never reaches the runner that built the APK: third-party build code
+# runs there, and some of it could leave something behind that waits for it. A
+# separate job on a fresh runner signs with Android's own tools.
+
+on:
+  push:
+    branches: [main, "task/**", "check/**"]
+    paths-ignore: ["docs/**", "tasks/**", "mockup/**", "README.md", "CONTRIBUTING.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # The checked-in wrapper jar runs first in the build; it must be an official Gradle release.
+      - uses: gradle/actions/wrapper-validation@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      # Gradle itself and the Android dependencies, from the Actions cache (the open-source cache
+      # provider; saved by main only), instead of downloading them on every build.
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          validate-wrappers: false
+          add-job-summary: on-failure
+
+      # The runner image doesn't carry the NDK version the project asks for.
+      - name: Install the NDK
+        run: |
+          ndk="$(sed -n 's/^ *ndkVersion = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+          test -n "$ndk" || { echo "::error::No ndkVersion in app/build.gradle.kts"; exit 1; }
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk"
+          test -d "$ANDROID_HOME/ndk/$ndk" || { echo "::error::NDK $ndk wasn't installed"; exit 1; }
+
+      # Built without the signing key: third-party build code runs here.
+      - name: Build
+        run: ./gradlew assembleDebugNoMinify
+
+      # The APK carries the merged manifest, with whatever the libraries added to it. The build type
+      # signs it with the runner's own debug key; the sign job replaces that signature.
+      - name: Check the permissions and take the APK
+        run: |
+          apks=(app/build/outputs/apk/debugNoMinify/*.apk)
+          test "${#apks[@]}" -eq 1 && test -f "${apks[0]}" \
+            || { echo "::error::Expected exactly one APK in app/build/outputs/apk/debugNoMinify"; exit 1; }
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          permissions="$("$tools/aapt2" dump permissions "${apks[0]}")"
+          echo "$permissions"
+          grep -q "^package: " <<< "$permissions" \
+            || { echo "::error::aapt2 didn't list the APK's permissions"; exit 1; }
+          if grep -qF "name='android.permission.INTERNET'" <<< "$permissions"; then
+            echo "::error::The merged manifest asks for android.permission.INTERNET"
+            exit 1
+          fi
+          mkdir -p unsigned
+          cp "${apks[0]}" unsigned/UstnoKeyboard-unsigned.apk
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: UstnoKeyboard-Android-unsigned-${{ github.sha }}
+          retention-days: 1
+          if-no-files-found: error
+          path: unsigned/UstnoKeyboard-unsigned.apk
+
+  sign:
+    name: Sign the APK
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: UstnoKeyboard-Android-unsigned-${{ github.sha }}
+          path: unsigned
+      # Only Android's own build tools see the key, and it's gone again right after.
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.USTNO_ANDROID_CI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.USTNO_ANDROID_CI_KEYSTORE_PASSWORD }}
+        run: |
+          apk=unsigned/UstnoKeyboard-unsigned.apk
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          keystore="$RUNNER_TEMP/ustno-android.p12"
+          trap 'rm -f "$keystore"' EXIT
+          if [ -n "$KEYSTORE" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE" | tr -d '[:space:]' | base64 -d > "$keystore"
+            note="Постоянный ключ из секретов репозитория: сборка ставится поверх прежней с тем же ключом. (Permanent key.)"
+          elif [ -n "$KEYSTORE" ] || [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Set both USTNO_ANDROID_CI_KEYSTORE_BASE64 and USTNO_ANDROID_CI_KEYSTORE_PASSWORD, or neither"
+            exit 1
+          else
+            echo "::notice::No USTNO_ANDROID_CI_KEYSTORE_BASE64 secret: signing with a throwaway key."
+            KEYSTORE_PASSWORD="$(openssl rand -hex 16)"
+            export KEYSTORE_PASSWORD
+            "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -keystore "$keystore" -storetype PKCS12 -alias ustno -keyalg RSA -keysize 3072 \
+              -validity 3650 -dname "CN=Ustno Keyboard CI build" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
+            note="ВРЕМЕННАЯ отладочная подпись: секретов с ключом нет. Эта сборка не ставится поверх другой, прежнюю клавиатуру придется удалить. (Throwaway key.)"
+          fi
+          mkdir -p out
+          "$tools/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          signed="out/UstnoKeyboard-${GITHUB_SHA::7}.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias ustno \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$signed" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify --print-certs "$signed" > "$RUNNER_TEMP/certs.txt"
+          digest="$(grep -i "certificate SHA-256 digest" "$RUNNER_TEMP/certs.txt")"
+          echo "$digest"
+          {
+            echo "### Подпись APK"
+            echo
+            echo "$note"
+            echo
+            echo '```'
+            echo "$digest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -la out
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: UstnoKeyboard-Android-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          path: out/*.apk
