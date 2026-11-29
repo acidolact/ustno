@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Dictation panel of the keyboard. Translated to Russian only. -->
+    <string name="ustno_dictation_preparing">Preparing…</string>
+    <string name="ustno_dictation_listening">Listening…</string>
+    <string name="ustno_dictation_pause_hint">A pause ends the phrase</string>
+    <string name="ustno_dictation_recognizing">Recognizing…</string>
+    <string name="ustno_dictation_tap_to_speak">Tap the microphone and speak</string>
+    <string name="ustno_dictation_locked">Voice input works after the phone has been unlocked once</string>
+    <string name="ustno_dictation_need_mic">No microphone access. Allow it, then tap the microphone.</string>
+    <string name="ustno_dictation_need_model">The speech model is not ready. Open Settings → Voice input.</string>
+    <string name="ustno_dictation_nothing_heard">Nothing recognized. Tap the microphone to try again.</string>
+    <string name="ustno_dictation_mic_error">Could not record. Tap the microphone to try again.</string>
+    <string name="ustno_dictation_recognition_error">Recognition failed. Tap the microphone to try again.</string>
+    <string name="ustno_dictation_open_settings">Open keyboard settings</string>
+    <string name="ustno_dictation_letters">ABC</string>
+    <string name="ustno_dictation_space">space</string>
+    <string name="ustno_dictation_delete">Delete</string>
+    <string name="ustno_dictation_enter">Enter</string>
+    <string name="ustno_dictation_start">Start dictation</string>
+    <string name="ustno_dictation_stop">Stop dictation</string>
+</resources>

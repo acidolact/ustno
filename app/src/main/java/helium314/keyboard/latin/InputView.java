@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 
 import androidx.core.view.ViewKt;
 
+import dev.ustno.keyboard.voice.VoicePanel;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.latin.common.ColorType;
@@ -67,6 +68,11 @@ public final class InputView extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(final MotionEvent me) {
+        // the dictation panel covers strip and keyboard: no touches may be forwarded to what is below
+        if (VoicePanel.isCovering(this)) {
+            mActiveForwarder = null;
+            return false;
+        }
         final Rect rect = mInputViewRect;
         getGlobalVisibleRect(rect);
         final int index = me.getActionIndex();
