@@ -6,22 +6,18 @@ Third-party speech recognition components included in this app.
    https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28
    License: MIT. Copyright (c) 2026 Giga
 
-2. Silero VAD voice activity detection model (silero_vad.onnx)
-   Authors: Silero Team, https://github.com/snakers4/silero-vad
-   License: MIT. Copyright (c) 2020-present Silero Team
-
-3. sherpa-onnx 1.13.8, speech recognition engine
+2. sherpa-onnx 1.13.8, speech recognition engine
    Authors: the k2-fsa/sherpa-onnx contributors (Xiaomi Corporation and others),
    https://github.com/k2-fsa/sherpa-onnx
    License: Apache License 2.0, full text below.
 
-4. ONNX Runtime, included in the sherpa-onnx library
+3. ONNX Runtime, included in the sherpa-onnx library
    https://github.com/microsoft/onnxruntime
    License: MIT. Copyright (c) Microsoft Corporation
 
 
 ===============================================================================
-MIT License (for components 1, 2 and 4, with the copyright notices above)
+MIT License (for components 1 and 3, with the copyright notices above)
 ===============================================================================
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
