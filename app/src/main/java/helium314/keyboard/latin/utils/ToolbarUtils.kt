@@ -138,8 +138,7 @@ val defaultToolbarPref by lazy {
 }
 
 val defaultPinnedToolbarPref = entries.filterNot { it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
-    // voice input is pinned so that the microphone is reachable without expanding the toolbar
-    it.name + Separators.KV + (it == VOICE)
+    it.name + Separators.KV + false
 }
 
 val defaultClipboardToolbarPref by lazy {

@@ -17,10 +17,11 @@ class DefaultSettingsTest {
         assertTrue(Defaults.PREF_THEME_KEY_BORDERS)
     }
 
-    @Test fun onlyVoiceKeyIsPinnedByDefault() {
+    // the microphone on the strip is the push-to-talk button, not a pinned toolbar key
+    @Test fun noToolbarKeyIsPinnedByDefault() {
         val enabled = Defaults.PREF_PINNED_TOOLBAR_KEYS.split(Separators.ENTRY)
             .filter { it.endsWith(Separators.KV + true) }
-        assertEquals(listOf(ToolbarKey.VOICE.name + Separators.KV + true), enabled)
+        assertEquals(emptyList(), enabled)
     }
 
     @Test fun allToolbarKeysCanStillBePinned() {
