@@ -54,11 +54,44 @@ abstract class DownloadVerifiedFile : DefaultTask() {
     }
 }
 
+/** Copies [modelFiles] into the models folder of [outputDir], which becomes an assets folder of a variant. */
+abstract class CollectModelAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val modelFiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun collect() {
+        val target = File(outputDir.get().asFile, "models")
+        modelFiles.forEach { it.copyTo(File(target, it.name), overwrite = true) }
+    }
+}
+
 // sherpa-onnx (speech recognition) is neither on Maven nor kept in git: the AAR comes from the official release.
 val downloadSherpaOnnx = tasks.register<DownloadVerifiedFile>("downloadSherpaOnnx") {
     url.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar")
     sha256.set("633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96")
     outputFile.set(layout.buildDirectory.file("sherpa-onnx/sherpa-onnx-1.13.8.aar"))
+}
+
+// The speech model is not kept in git either: its files are downloaded from a pinned revision, verified and put
+// into the assets of the APK. Names and hashes repeat dev.ustno.keyboard.asr.ModelCatalog (see ModelCatalogTest).
+val modelSource = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28"
+val modelRevision = "963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1"
+val modelDownloads = mapOf(
+    "encoder.int8.onnx" to "fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d",
+    "decoder.onnx" to "af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2",
+    "joiner.onnx" to "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee",
+).map { (fileName, hash) ->
+    val taskName = "downloadModel" + fileName.substringBefore('.').replaceFirstChar { it.uppercase() }
+    tasks.register<DownloadVerifiedFile>(taskName) {
+        url.set("$modelSource/resolve/$modelRevision/$fileName")
+        sha256.set(hash)
+        outputFile.set(layout.buildDirectory.file("gigaam-v4/$fileName"))
+    }
 }
 
 android {
@@ -147,6 +180,11 @@ android {
         }
     }
 
+    androidResources {
+        // the speech model: read straight from the APK, which also needs it uncompressed to check its size
+        noCompress += listOf("onnx", "tokens.txt")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -167,6 +205,17 @@ android {
     namespace = "helium314.keyboard.latin"
     lint {
         abortOnError = true
+    }
+}
+
+// Unit tests (and CI) use the runTests build type: it goes without the model, so they don't download it.
+androidComponents.onVariants { variant: ApplicationVariant ->
+    if (variant.buildType != "runTests") {
+        val taskName = "collect" + variant.name.replaceFirstChar { it.uppercase() } + "ModelAssets"
+        val collect = tasks.register<CollectModelAssets>(taskName) {
+            modelFiles.from(modelDownloads.map { download -> download.flatMap { it.outputFile } })
+        }
+        checkNotNull(variant.sources.assets).addGeneratedSourceDirectory(collect, CollectModelAssets::outputDir)
     }
 }
 

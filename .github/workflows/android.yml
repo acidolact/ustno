@@ -28,6 +28,8 @@ jobs:
   apk:
     name: APK
     runs-on: ubuntu-latest
+    outputs:
+      unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -78,10 +80,13 @@ jobs:
           mkdir -p unsigned
           cp "${apks[0]}" unsigned/UstnoKeyboard-unsigned.apk
 
+      # The APK carries the speech model: large, and hardly compressible.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: unsigned
         with:
           name: UstnoKeyboard-Android-unsigned-${{ github.sha }}
           retention-days: 1
+          compression-level: 0
           if-no-files-found: error
           path: unsigned/UstnoKeyboard-unsigned.apk
 
@@ -140,6 +145,23 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: UstnoKeyboard-Android-${{ github.sha }}
-          retention-days: 14
+          retention-days: 2
+          compression-level: 0
           if-no-files-found: error
           path: out/*.apk
+
+  # Free artifact storage is small: the unsigned APK is deleted as soon as signing is over, successful or not.
+  # Only this job may delete artifacts, and it runs apart from the one that sees the key.
+  cleanup:
+    name: Delete the unsigned APK
+    needs: [apk, sign]
+    if: always() && needs.apk.outputs.unsigned-artifact-id != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.apk.outputs.unsigned-artifact-id }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"

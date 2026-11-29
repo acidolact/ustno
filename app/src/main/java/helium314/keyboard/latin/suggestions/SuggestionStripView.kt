@@ -503,7 +503,14 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     fun updateVoiceKey() {
         val show = Settings.getValues().mShowsVoiceInputKey
         toolbar.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
-        pinnedKeys.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = show
+        // the push-to-talk button takes the place of a pinned voice key
+        pinnedKeys.findViewWithTag<View>(ToolbarKey.VOICE)?.isVisible = false
+        val pushToTalk = findViewById<View>(R.id.ustno_voice_button) ?: return
+        if (pushToTalk.isVisible != show) {
+            pushToTalk.isVisible = show
+            // the room for the toolbar changed, see the init block
+            toolbarContainer.doOnNextLayout { toolbar.minimumWidth = toolbarContainer.width }
+        }
     }
 
     private fun updateKeys() {

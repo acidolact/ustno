@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <string name="ustno_ptt_button">Удерживайте для диктовки</string>
+    <string name="ustno_ptt_recording">Говорите. Отпустите, чтобы вставить</string>
+    <string name="ustno_ptt_recognizing">Распознаю…</string>
+    <string name="ustno_ptt_recognizing_limit">Предел %1$d с. Распознаю…</string>
+    <string name="ustno_ptt_hold">Удерживайте и говорите</string>
+    <string name="ustno_ptt_use_button">Для диктовки удерживайте круглую кнопку микрофона над буквами</string>
+    <string name="ustno_ptt_locked">Голосовой ввод заработает после первой разблокировки телефона</string>
+    <string name="ustno_ptt_need_mic">Разрешите доступ к микрофону и удерживайте кнопку снова</string>
+    <string name="ustno_ptt_need_model">Модель распознавания не готова</string>
+    <string name="ustno_ptt_nothing_heard">Ничего не распознано</string>
+    <string name="ustno_ptt_mic_error">Не удалось записать звук</string>
+    <string name="ustno_ptt_recognition_error">Ошибка распознавания</string>
+    <string name="ustno_ptt_limit">Запись остановлена: предел %1$d с</string>
+</resources>

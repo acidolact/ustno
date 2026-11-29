@@ -6,9 +6,12 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Process
+import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 
 class AudioCapture(
+    // called on the recording thread when recording ends without stop(): the microphone failed
+    private val onError: () -> Unit = {},
     private val onFrame: (FloatArray) -> Unit,
 ) {
     private val running = AtomicBoolean(false)
@@ -18,7 +21,9 @@ class AudioCapture(
         if (!running.compareAndSet(false, true)) return
         thread = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-            recordLoop()
+            // an exception escaping this thread would end the whole keyboard
+            runCatching { recordLoop() }.onFailure { Log.w("ustno", "recording failed", it) }
+            if (running.getAndSet(false)) onError()
         }, "ustno-mic").also { it.start() }
     }
 
@@ -45,18 +50,17 @@ class AudioCapture(
             bufferSize,
         )
         if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            running.set(false)
             recorder.release()
             return
         }
         val shortBuf = ShortArray(VAD_WINDOW)
         val pending = FloatArray(VAD_WINDOW)
         var filled = 0
-        recorder.startRecording()
         try {
+            recorder.startRecording()
             while (running.get()) {
                 val n = recorder.read(shortBuf, 0, shortBuf.size)
-                if (n <= 0) continue
+                if (n < 0) break // an error code, reading again would only spin
                 var i = 0
                 while (i < n) {
                     pending[filled] = shortBuf[i] / 32768f
