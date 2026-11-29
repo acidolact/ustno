@@ -4,7 +4,7 @@
 План: `/workspace/ustno-keyboard/docs/PLAN.md`. Процесс: `/workspace/ustno-keyboard/tasks/PROCESS.md`.
 
 ## Где что
-`app/` и остальное в корне: код HeliBoard · `docs/` план · `tasks/` процесс, бэклог, задачи, волны и скрипты (`tasks/tools/`) · `mockup/` макет · `.work/` рабочие копии и выгрузки для сборки на Mac (git не отслеживает).
+`app/` и остальное в корне: код HeliBoard · `docs/` план · `tasks/` процесс, бэклог, задачи, волны и скрипты (`tasks/tools/`) · `mockup/` макет · `.work/` рабочие копии (git не отслеживает).
 Всё о проекте хранится внутри него: папок рядом (`ustno-keyboard-*`) не заводить.
 
 ## Правила кода
