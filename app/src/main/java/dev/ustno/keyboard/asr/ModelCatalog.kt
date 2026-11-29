@@ -5,7 +5,9 @@ data class ModelFile(
     val name: String,
     val size: Long,
     val sha256: String,
-)
+) {
+    val assetPath: String get() = "${ModelCatalog.ASSET_DIR}/$name"
+}
 
 /**
  * GigaAM v4 e2e RNN-T (Russian and English, with punctuation) as exported for sherpa-onnx:
@@ -14,8 +16,7 @@ data class ModelFile(
 object ModelCatalog {
     const val SAMPLE_RATE = 16_000
     const val MAX_SECONDS = 25
-    const val MODEL_DIR = "gigaam-v4-e2e-rnnt"
-    const val TOKENS_ASSET = "models/tokens.txt"
+    const val ASSET_DIR = "models"
 
     val encoder = ModelFile(
         name = "encoder.int8.onnx",
@@ -33,15 +34,16 @@ object ModelCatalog {
         sha256 = "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee",
     )
 
-    /** Comes with the app as [TOKENS_ASSET]. */
+    /** Kept in git. */
     val tokens = ModelFile(
         name = "tokens.txt",
         size = 9_982L,
         sha256 = "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923",
     )
 
-    /** The files the user has to provide. */
-    val files: List<ModelFile> = listOf(encoder, decoder, joiner)
+    /** The files the build downloads, see app/build.gradle.kts. */
+    val downloaded: List<ModelFile> = listOf(encoder, decoder, joiner)
 
-    val totalBytes: Long = files.sumOf { it.size }
+    /** Everything of the model that is in the assets of the app. */
+    val bundled: List<ModelFile> = downloaded + tokens
 }

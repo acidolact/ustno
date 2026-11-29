@@ -8,7 +8,6 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
-import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 
 class Transcriber(
@@ -22,7 +21,7 @@ class Transcriber(
     @Synchronized
     fun ensureLoaded() {
         if (recognizer.get() != null) return
-        if (!store.isReady()) throw IllegalStateException("model not installed")
+        if (!store.isReady()) throw IllegalStateException("model missing from the app")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(
@@ -31,11 +30,11 @@ class Transcriber(
             ),
             modelConfig = OfflineModelConfig(
                 transducer = OfflineTransducerModelConfig(
-                    encoder = store.fileFor(ModelCatalog.encoder).absolutePath,
-                    decoder = store.fileFor(ModelCatalog.decoder).absolutePath,
-                    joiner = store.fileFor(ModelCatalog.joiner).absolutePath,
+                    encoder = ModelCatalog.encoder.assetPath,
+                    decoder = ModelCatalog.decoder.assetPath,
+                    joiner = ModelCatalog.joiner.assetPath,
                 ),
-                tokens = installTokens().absolutePath,
+                tokens = ModelCatalog.tokens.assetPath,
                 numThreads = threads,
                 debug = false,
                 provider = "cpu",
@@ -43,7 +42,8 @@ class Transcriber(
             ),
             decodingMethod = "greedy_search",
         )
-        val created = OfflineRecognizer(config = config)
+        // with an asset manager the paths above are asset paths
+        val created = OfflineRecognizer(assetManager = context.assets, config = config)
         recognizer.set(created)
         Log.i(TAG, "GigaAM loaded, threads=$threads")
     }
@@ -59,17 +59,6 @@ class Transcriber(
         } finally {
             stream.release()
         }
-    }
-
-    // tokens.txt comes with the app, but with model files given as paths the library reads it from a file too.
-    // A damaged one makes the native code end the process, hence the checked install.
-    private fun installTokens(): File {
-        if (!store.isInstalled(ModelCatalog.tokens)) {
-            context.assets.open(ModelCatalog.TOKENS_ASSET).use { source ->
-                check(store.install(ModelCatalog.tokens, source)) { "bundled tokens.txt is damaged" }
-            }
-        }
-        return store.fileFor(ModelCatalog.tokens)
     }
 
     companion object {
