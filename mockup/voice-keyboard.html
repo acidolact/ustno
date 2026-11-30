@@ -74,6 +74,7 @@
   .letters .k.w { flex:1.5; }
   .letters .k.sp { flex:5; }
   .letters .k.enter { background:var(--accent); color:var(--on); }
+  .micbox.side .glow { width:80px; height:80px; margin:-40px; }
   .meta { margin-top:8px; font-size:13px; color:var(--muted); }
   .buzz { display:inline-block; margin-left:10px; padding:1px 8px; border-radius:10px; background:#e53935; color:#fff; opacity:0; }
   .buzz.on { opacity:1; }
@@ -85,9 +86,11 @@
 
 <div class="controls">
   <div class="group"><b>Вариант расположения</b><div class="seg" data-set="variant">
-    <button data-v="a">А. По бокам</button><button data-v="b">Б. Нижний ряд</button><button data-v="c">В. Один ряд</button></div></div>
+    <button data-v="d">Г. Микрофон над Enter</button><button data-v="a">А. По бокам</button><button data-v="b">Б. Нижний ряд</button><button data-v="c">В. Один ряд</button></div></div>
   <div class="group"><b>Экран</b><div class="seg" data-set="screen">
     <button data-v="phone">Сложенный</button><button data-v="fold">Раскрытый Fold</button></div></div>
+  <div class="group"><b>Раскрытый Fold: прижать</b><div class="seg" data-set="align">
+    <button data-v="right">Вправо</button><button data-v="center">По центру</button></div></div>
   <div class="group"><b>Поле</b><div class="seg" data-set="field">
     <button data-v="note">Заметка</button><button data-v="chat">Сообщение</button><button data-v="search">Поиск</button></div></div>
   <div class="group"><b>Тема</b><div class="seg" data-set="theme">
@@ -129,7 +132,8 @@ const ICON = {
   wave: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>'
 };
 const VARIANTS = {
-  a: { name:'А. По бокам (советую)', height:136, text:'Высота не меняется. Слева «АБВ» и пробел, справа удаление и Enter, микрофон остается в центре. Кнопки по высоте 48 вместо нынешних 52, чтобы поместились два ряда.' },
+  d: { name:'Г. Микрофон над Enter', height:126, text:'Микрофон справа, прямо над Enter, под большой палец правой руки. В нижнем ряду пять кнопок прежней ширины, освободившееся место ушло в промежутки. Подсказки о записи слева от микрофона, где их не закрывает палец. Между микрофоном и Enter зазор около 14.' },
+  a: { name:'А. По бокам', height:136, text:'Высота не меняется. Слева «АБВ» и пробел, справа удаление и Enter, микрофон остается в центре. Кнопки по высоте 48 вместо нынешних 52, чтобы поместились два ряда.' },
   b: { name:'Б. Нижний ряд', height:188, text:'Верхний ряд как сейчас, под ним широкий пробел и Enter. Попадать в пробел проще всего, но клавиатура выше примерно на 52.' },
   c: { name:'В. Один ряд', height:116, text:'Всё в одну строку, клавиатура самая низкая. Кнопки узкие: на сложенном экране около 55, пробел легко перепутать с соседними.' }
 };
@@ -137,7 +141,7 @@ const PHRASES = ['Привет, буду через двадцать минут.
 const START = { note:'Список на выходные 👨‍👩‍👧 поездка', chat:'', search:'' };
 const TITLES = { note:'Заметка', chat:'Сообщение', search:'Поиск' };
 
-const state = { variant:'a', screen:'phone', field:'note', theme:'dark', letters:false };
+const state = { variant:'d', align:'right', screen:'phone', field:'note', theme:'dark', letters:false };
 const texts = {};
 let chars = [], cursor = 0, phrase = 0, sent = '';
 const $ = id => document.getElementById(id);
@@ -262,6 +266,18 @@ function voiceKeyboard() {
   const line = box('status', ''); line.id = 'status';
   const body = [line];
   const rest = v.height - 32 - 4;
+  if (state.variant === 'd') {
+    line.style.cssText = 'flex:1;height:66px;min-width:0';
+    const mic = micButton('width:64px;height:66px');
+    mic.className += ' side';
+    const wide = 'width:54px;height:52px';
+    const inner = box('inner', 'height:' + v.height + 'px;width:100%',
+      box('row', 'height:66px;padding:0 3px 0 8px', line, mic),
+      box('row', 'height:56px;justify-content:space-between;padding:4px 8px 0',
+        lettersKey(wide + ';font-size:15px'), spaceKey(wide), fwdKey(wide), backKey(wide), enterKey(wide)));
+    if (state.align === 'right') inner.style.cssText += ';margin-right:0';
+    return inner;
+  }
   if (state.variant === 'a') {
     body.push(box('row', 'height:' + rest + 'px;gap:4px;padding:0 8px',
       box('col', 'flex:1.2;min-width:0', lettersKey(), spaceKey()),
