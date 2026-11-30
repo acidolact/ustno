@@ -5,8 +5,8 @@ import kotlin.math.abs
 
 /**
  * One press of the space key while "hold the space bar to move the cursor" is on. Tells a press which is
- * still (a tap or a hold) from a swipe, and follows the finger once the cursor mode has begun. Used by the
- * space bar of the letters and by the one of the voice keyboard. Coordinates are pixels.
+ * still (a tap or a hold) from a swipe, and follows the finger once the cursor mode has begun. Coordinates
+ * are pixels.
  *
  * [stepPx] is the way of the finger which counts as one step, for the cursor and for swipes.
  */

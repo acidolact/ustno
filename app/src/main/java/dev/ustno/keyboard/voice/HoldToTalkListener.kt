@@ -6,9 +6,8 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * Turns the touches of a button into press, release and cancel, for the voice button and for keys which
- * repeat while held. It consumes them all, so the click and long click actions of the view do not run.
- * The finger may leave the button while it is held.
+ * Turns the touches of a button into press, release and cancel. It consumes them all, so the click and
+ * long click actions of the view do not run. The finger may leave the button while it is held.
  */
 class HoldToTalkListener(
     private val onPress: () -> Unit,

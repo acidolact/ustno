@@ -17,11 +17,10 @@ import androidx.core.graphics.ColorUtils
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
-import kotlin.math.roundToInt
 
 /**
- * The round microphone button, on the suggestion strip and on the voice keyboard. Filled with the accent
- * color of the theme; red while recording, with a pulsing glow and a ring that follows the voice.
+ * The round microphone button at the end of the suggestion strip. Filled with the accent color of the
+ * theme; red while recording, with a pulsing glow and a ring that follows the voice.
  */
 class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     /**
@@ -36,16 +35,6 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
             field = value
             level = 0f
             updateGlow()
-            invalidate()
-        }
-
-    /**
-     * Size in pixels of the square the circle is drawn for, 0 to fill the view. A larger view leaves more
-     * room around the circle for the ring and the glow.
-     */
-    var circleSize = 0
-        set(value) {
-            field = value
             invalidate()
         }
 
@@ -79,17 +68,15 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
     override fun onDraw(canvas: Canvas) {
         val x = width / 2f
         val y = height / 2f
-        val fit = minOf(width, height)
-        val outer = (if (circleSize > 0) minOf(circleSize, fit) else fit) / 2f
+        val outer = minOf(width, height) / 2f
         // some room is left around the circle: for the ring, and to keep it off the edge of the strip
-        val radius = outer * (if (recording) RECORDING_PART else IDLE_PART)
+        val radius = outer * (if (recording) 0.78f else 0.9f)
         val fill = if (recording) RECORDING_COLOR else accent
         if (recording) {
             drawGlow(canvas, x, y, outer, radius)
             paint.color = ColorUtils.setAlphaComponent(fill, 90)
             val loudness = (level * 3f).coerceIn(0f, 1f)
-            val ringReach = minOf(fit / 2f, outer * RING_REACH)
-            canvas.drawCircle(x, y, radius + (ringReach - radius) * (0.3f + 0.7f * loudness), paint)
+            canvas.drawCircle(x, y, radius + (outer - radius) * (0.3f + 0.7f * loudness), paint)
         }
         paint.color = fill
         canvas.drawCircle(x, y, radius, paint)
@@ -102,9 +89,11 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         }
     }
 
-    /** A soft light around the circle which stays inside the view. */
-    private fun drawGlow(canvas: Canvas, x: Float, y: Float, outer: Float, radius: Float) {
-        val reach = minOf(minOf(width, height) / 2f, outer * GLOW_REACH)
+    /**
+     * A soft light around the circle which stays inside the view. There is little room above and below on
+     * the strip, so it spreads to the sides.
+     */
+    private fun drawGlow(canvas: Canvas, x: Float, y: Float, reach: Float, radius: Float) {
         if (reach <= 0f) return
         val edge = (radius / reach).coerceIn(0f, 0.9f)
         if (reach != glowReach || edge != glowEdge) {
@@ -119,8 +108,7 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
             )
         }
         val extent = (radius + (reach - radius) * (0.45f + 0.55f * glowPhase)) / reach
-        // where there is little room above and below, as on the strip, the glow spreads to the sides
-        val stretch = if (reach < outer * RING_REACH) (minOf(width / 2f, reach * SIDE_REACH) / reach) else 1f
+        val stretch = minOf(width / 2f, reach * SIDE_REACH) / reach
         glowPaint.alpha = (255 * (0.55f + 0.45f * glowPhase)).toInt()
         canvas.save()
         canvas.translate(x, y)
@@ -186,21 +174,10 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         super.onDetachedFromWindow()
     }
 
-    companion object {
-        /** How much of its square the circle fills while nothing is recorded, and while it records. */
-        private const val IDLE_PART = 0.9f
-        private const val RECORDING_PART = 0.78f
+    private companion object {
+        val RECORDING_COLOR = 0xFFE53935.toInt()
 
-        /** The [circleSize] for which the idle circle has the given [diameter]. */
-        fun squareFor(diameter: Float): Int = (diameter / IDLE_PART).roundToInt()
-
-        private val RECORDING_COLOR = 0xFFE53935.toInt()
-
-        // how far from the center ring and glow may go, in radii of the square the circle is drawn for
-        private const val RING_REACH = 1.5f
-        private const val GLOW_REACH = 2f
-
-        /** How much wider than high a cramped glow may get. */
-        private const val SIDE_REACH = 1.4f
+        /** How much wider than high the glow may get. */
+        const val SIDE_REACH = 1.4f
     }
 }
