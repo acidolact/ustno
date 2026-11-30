@@ -8,8 +8,6 @@
     <!-- The compact voice keyboard. Translated to Russian only. -->
     <string name="ustno_voice_keyboard_setting">Voice keyboard by default</string>
     <string name="ustno_voice_keyboard_setting_summary">In ordinary text fields a small keyboard with the voice button opens instead of the letters</string>
-    <!-- Label of the key which switches to the letters -->
-    <string name="ustno_voice_keyboard_letters">ABC</string>
     <string name="ustno_voice_keyboard_letters_description">Switch to letters</string>
     <string name="ustno_voice_keyboard_delete">Delete</string>
     <string name="ustno_voice_keyboard_delete_forward">Delete forward</string>

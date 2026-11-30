@@ -16,6 +16,7 @@ import dev.ustno.keyboard.asr.TextInsert
 import dev.ustno.keyboard.mic.MicPermission
 import helium314.keyboard.compat.isUserLocked
 import helium314.keyboard.event.HapticEvent
+import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
@@ -36,6 +37,7 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
     private val main = Handler(Looper.getMainLooper())
     private var stripButton: PushToTalkButton? = null
     private var stripStatus: TextView? = null
+    private var voiceKeyboard: VoiceKeyboardView? = null
     private var keyboardButton: PushToTalkButton? = null
     private var keyboardStatus: TextView? = null
 
@@ -97,11 +99,21 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
             stripButton?.level = level
             keyboardButton?.level = level
         }
+
+        override fun signalEnd() {
+            endSignal.start()
+        }
+
+        override fun cancelEndSignal() {
+            endSignal.cancel()
+        }
     }
 
     private val dictation = Dictation(environment)
 
     private val pulse = RecordingPulse(environment::schedule) { heldButton?.let { VoiceHaptics.pulse(it) } }
+
+    private val endSignal = EndSignal(environment::schedule) { heldButton?.let { VoiceHaptics.end(it) } }
 
     private val keyboard = VoiceKeyboardController(
         ime, inputLogic, environment::schedule, cancelRecording = { dictation.cancelPress() },
@@ -127,13 +139,13 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
         heldButton = null
         keyboard.attach(inputView)
         val colors = Settings.getValues().mColors
+        voiceKeyboard = inputView.findViewById(R.id.ustno_voice_keyboard)
         keyboardStatus = inputView.findViewById(R.id.ustno_voice_keyboard_status)
         keyboardButton = inputView.findViewById<PushToTalkButton>(R.id.ustno_voice_keyboard_button)?.also {
             setUp(it, colors)
-            // the circle is as large as on the strip, the rest of the view is room for the glow
-            it.circleSize = minOf(
-                it.resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height),
-                it.resources.getDimensionPixelSize(R.dimen.ustno_voice_button_width),
+            // larger than on the strip; the rest of the view is touch area and room for the glow
+            it.circleSize = PushToTalkButton.squareFor(
+                VoiceKeyboardGeometry.CIRCLE_DP * it.resources.displayMetrics.density
             )
         }
         val strip = inputView.findViewById<View>(R.id.suggestion_strip_view) ?: return
@@ -174,9 +186,12 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
     /** A voice key which only reports taps, like the one in a keyboard layout. */
     fun onVoiceKey() = dictation.tap()
 
-    /** Stops recording at once and throws away everything not inserted yet. Ends repeated deleting. */
+    /** The letters have been given a keyboard, possibly for another language or kind of field. */
+    fun onKeyboardChanged(shown: Keyboard) = keyboard.onKeyboardChanged(shown)
+
+    /** Stops recording at once and throws away everything not inserted yet. Ends keys being held. */
     fun close() {
-        keyboard.stopDeleting()
+        keyboard.releaseKeys()
         dictation.close()
     }
 
@@ -189,28 +204,37 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
             // the screen turning off would end a long phrase
             button.keepScreenOn = state == DictationState.Recording || state is DictationState.Recognizing
         }
-        val text = textFor(state)?.let { context.getString(it, ModelCatalog.MAX_SECONDS) }
+        fun text(onVoiceKeyboard: Boolean) =
+            textFor(state, onVoiceKeyboard)?.let { context.getString(it, ModelCatalog.MAX_SECONDS) }
+        val stripText = text(onVoiceKeyboard = false)
+        val keyboardText = text(onVoiceKeyboard = true)
         stripStatus?.let {
-            if (text != null) it.text = text
-            it.isVisible = text != null
+            if (stripText != null) it.text = stripText
+            it.isVisible = stripText != null
         }
         keyboardStatus?.let {
-            if (text != null) it.text = text
-            it.isInvisible = text == null // keeps its room, the buttons must not move
+            if (keyboardText != null) it.text = keyboardText
+            it.isInvisible = keyboardText == null
         }
-        // both are hidden, for example on the emoji keyboard
-        if (buttons.none { it.isShown } && state is DictationState.Message && text != null)
-            KeyboardSwitcher.getInstance().showToast(text, false)
+        if (state !is DictationState.Message) return
+        // nowhere to read it: both are hidden (emoji keyboard), or the voice keyboard is too narrow
+        val onVoiceKeyboard = keyboardButton?.isShown == true
+        val unreadable = if (onVoiceKeyboard) voiceKeyboard?.showsStatus == false
+            else buttons.none { it.isShown }
+        val message = if (onVoiceKeyboard) keyboardText else stripText
+        if (unreadable && message != null) KeyboardSwitcher.getInstance().showToast(message, false)
     }
 
-    private fun textFor(state: DictationState): Int? = when (state) {
+    private fun textFor(state: DictationState, onVoiceKeyboard: Boolean): Int? = when (state) {
         DictationState.Idle -> null
         DictationState.Recording -> R.string.ustno_ptt_recording
         is DictationState.Recognizing ->
             if (state.limitReached) R.string.ustno_ptt_recognizing_limit else R.string.ustno_ptt_recognizing
         is DictationState.Message -> when (state.notice) {
             Notice.HOLD_TO_TALK -> R.string.ustno_ptt_hold
-            Notice.USE_BUTTON -> R.string.ustno_ptt_use_button
+            Notice.USE_BUTTON ->
+                if (onVoiceKeyboard) R.string.ustno_ptt_use_button_voice_keyboard
+                else R.string.ustno_ptt_use_button
             Notice.LOCKED -> R.string.ustno_ptt_locked
             Notice.NEED_MIC -> R.string.ustno_ptt_need_mic
             Notice.NEED_MODEL -> R.string.ustno_ptt_need_model

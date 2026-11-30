@@ -17,6 +17,7 @@ import androidx.core.graphics.ColorUtils
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
+import kotlin.math.roundToInt
 
 /**
  * The round microphone button, on the suggestion strip and on the voice keyboard. Filled with the accent
@@ -81,7 +82,7 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         val fit = minOf(width, height)
         val outer = (if (circleSize > 0) minOf(circleSize, fit) else fit) / 2f
         // some room is left around the circle: for the ring, and to keep it off the edge of the strip
-        val radius = outer * (if (recording) 0.78f else 0.9f)
+        val radius = outer * (if (recording) RECORDING_PART else IDLE_PART)
         val fill = if (recording) RECORDING_COLOR else accent
         if (recording) {
             drawGlow(canvas, x, y, outer, radius)
@@ -185,14 +186,21 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         super.onDetachedFromWindow()
     }
 
-    private companion object {
-        val RECORDING_COLOR = 0xFFE53935.toInt()
+    companion object {
+        /** How much of its square the circle fills while nothing is recorded, and while it records. */
+        private const val IDLE_PART = 0.9f
+        private const val RECORDING_PART = 0.78f
+
+        /** The [circleSize] for which the idle circle has the given [diameter]. */
+        fun squareFor(diameter: Float): Int = (diameter / IDLE_PART).roundToInt()
+
+        private val RECORDING_COLOR = 0xFFE53935.toInt()
 
         // how far from the center ring and glow may go, in radii of the square the circle is drawn for
-        const val RING_REACH = 1.5f
-        const val GLOW_REACH = 2f
+        private const val RING_REACH = 1.5f
+        private const val GLOW_REACH = 2f
 
         /** How much wider than high a cramped glow may get. */
-        const val SIDE_REACH = 1.4f
+        private const val SIDE_REACH = 1.4f
     }
 }

@@ -7,9 +7,5 @@
     <dimen name="ustno_voice_button_width">64dp</dimen>
     <!-- the key on the suggestion strip which leads back to the voice keyboard -->
     <dimen name="ustno_voice_keyboard_return_width">48dp</dimen>
-    <!-- voice keyboard: widest content, so that nothing is stretched across a wide screen -->
-    <dimen name="ustno_voice_keyboard_max_width">420dp</dimen>
-    <dimen name="ustno_voice_keyboard_status_height">32dp</dimen>
-    <dimen name="ustno_voice_keyboard_key_height">52dp</dimen>
     <dimen name="ustno_voice_keyboard_key_corner">12dp</dimen>
 </resources>

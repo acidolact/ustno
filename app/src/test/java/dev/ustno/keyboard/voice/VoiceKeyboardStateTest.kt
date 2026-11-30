@@ -157,15 +157,14 @@ class VoiceKeyboardStateTest {
     }
 
     @Test
-    fun theVoiceKeyboardIsAboutHalfAsHigh() {
-        assertEquals(128, VoiceKeyboardSize.height(206, 50, 1f, oneHanded = false))
-        assertEquals(256, VoiceKeyboardSize.height(412, 100, 2f, oneHanded = false))
+    fun theVoiceKeyboardHasAHeightOfItsOwn() {
+        assertEquals(142, VoiceKeyboardSize.height(206, 50, 1f, oneHanded = false))
+        assertEquals(284, VoiceKeyboardSize.height(412, 100, 2f, oneHanded = false))
+        assertEquals(142, VoiceKeyboardSize.height(400, 55, 1f, oneHanded = false))
     }
 
     @Test
     fun theHeightStaysWithinBounds() {
-        assertEquals(112, VoiceKeyboardSize.height(150, 45, 1f, oneHanded = false))
-        assertEquals(160, VoiceKeyboardSize.height(400, 55, 1f, oneHanded = false))
         assertEquals(160, VoiceKeyboardSize.height(206, 50, 1f, oneHanded = true))
         // a tiny floating keyboard
         assertEquals(100, VoiceKeyboardSize.height(60, 40, 1f, oneHanded = false))

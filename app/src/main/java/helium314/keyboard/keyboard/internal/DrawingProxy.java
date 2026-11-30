@@ -65,4 +65,10 @@ public interface DrawingProxy {
      * Dismiss a gesture floating preview text without delay.
      */
     void dismissGestureFloatingPreviewTextWithoutDelay();
+
+    /**
+     * Show that holding the space bar now moves the cursor, with a vibration when that begins.
+     * @param active whether the cursor mode is active.
+     */
+    void setSpaceCursorMode(boolean active);
 }

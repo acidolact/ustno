@@ -83,20 +83,15 @@ class LettersChoice {
 
 /** Height of the voice keyboard in pixels, without system insets. */
 object VoiceKeyboardSize {
-    private const val MIN_DP = 112
-    private const val MAX_DP = 160
-
     /** The three buttons of one-handed mode are stacked beside the keyboard and need this much. */
     private const val MIN_ONE_HANDED_DP = 160
 
     /**
-     * About half of the normal keyboard ([keyboardHeight] plus [stripHeight]) within bounds which keep
-     * the buttons usable, and never more than the normal keyboard.
+     * [VoiceKeyboardGeometry.HEIGHT_DP], but never more than the normal keyboard ([keyboardHeight] plus
+     * [stripHeight]), which a tiny floating keyboard can stay below.
      */
     fun height(keyboardHeight: Int, stripHeight: Int, density: Float, oneHanded: Boolean): Int {
-        val normal = keyboardHeight + stripHeight
-        val min = ((if (oneHanded) MIN_ONE_HANDED_DP else MIN_DP) * density).toInt()
-        val max = (MAX_DP * density).toInt()
-        return (normal / 2).coerceIn(min, max).coerceAtMost(normal)
+        val wanted = if (oneHanded) MIN_ONE_HANDED_DP else VoiceKeyboardGeometry.HEIGHT_DP
+        return (wanted * density).toInt().coerceAtMost(keyboardHeight + stripHeight)
     }
 }
