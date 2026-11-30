@@ -43,7 +43,8 @@
   button.k:active { filter:brightness(1.25) saturate(1.2); transform:scale(.97); }
   button.k.space { background:var(--key); }
   button.k.enter { background:var(--accent); color:var(--on); }
-  button.k.space span { display:block; width:44%; max-width:90px; min-width:22px; height:9px; border:2px solid var(--dim); border-top:0; }
+  button.k.space { font-size:14px; color:var(--dim); white-space:nowrap; overflow:hidden; }
+  button.k.space.moving { background:var(--accent); color:var(--on); }
   svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   .row { display:flex; align-items:center; }
@@ -82,11 +83,11 @@
 </head>
 <body>
 <h1>Голосовая клавиатура: пробел и Enter</h1>
-<p>Выберите вариант и попробуйте. Всё нажимается: удерживайте микрофон, удаляйте с удержанием, ткните в текст, чтобы переставить курсор. Звук не записывается, текст диктовки выдуман. Цвета и значки условные: в приложении они берутся из темы клавиатуры.</p>
+<p>Попробуйте. Всё нажимается: удерживайте микрофон, ведите по пробелу (мышью тоже можно), удаляйте с удержанием. Звук не записывается, текст диктовки выдуман. Цвета и значки условные: в приложении они берутся из темы клавиатуры.</p>
 
 <div class="controls">
-  <div class="group"><b>Вариант расположения</b><div class="seg" data-set="variant">
-    <button data-v="d">Г. Микрофон над Enter</button><button data-v="a">А. По бокам</button><button data-v="b">Б. Нижний ряд</button><button data-v="c">В. Один ряд</button></div></div>
+  <div class="group"><b>Пробел</b><div class="seg" data-set="variant">
+    <button data-v="wide">Широкий, удаление наверху</button><button data-v="narrow">Уже, удаление внизу</button></div></div>
   <div class="group"><b>Экран</b><div class="seg" data-set="screen">
     <button data-v="phone">Сложенный</button><button data-v="fold">Раскрытый Fold</button></div></div>
   <div class="group"><b>Раскрытый Fold: прижать</b><div class="seg" data-set="align">
@@ -113,7 +114,9 @@
     <p id="vtext"></p>
     <h2>Как ведут себя кнопки</h2>
     <ul>
-      <li><b>Пробел:</b> один за нажатие, при удержании повторяется. Свайпа курсора на нем нет.</li>
+      <li><b>Пробел, нажатие:</b> ставит пробел.</li>
+      <li><b>Пробел, задержать и вести:</b> движется курсор.</li>
+      <li><b>Пробел, быстрый свайп:</b> меняет язык. На буквах всё так же.</li>
       <li><b>Enter:</b> как на буквенной клавиатуре. Значок зависит от поля: новая строка, отправить, поиск.</li>
       <li><b>Удаление:</b> ⌦ вперед, ⌫ назад, как сейчас.</li>
       <li><b>Микрофон:</b> размер прежний.</li>
@@ -132,16 +135,14 @@ const ICON = {
   wave: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>'
 };
 const VARIANTS = {
-  d: { name:'Г. Микрофон над Enter', height:126, text:'Микрофон справа, прямо над Enter, под большой палец правой руки. В нижнем ряду пять кнопок прежней ширины, освободившееся место ушло в промежутки. Подсказки о записи слева от микрофона, где их не закрывает палец. Между микрофоном и Enter зазор около 14.' },
-  a: { name:'А. По бокам', height:136, text:'Высота не меняется. Слева «АБВ» и пробел, справа удаление и Enter, микрофон остается в центре. Кнопки по высоте 48 вместо нынешних 52, чтобы поместились два ряда.' },
-  b: { name:'Б. Нижний ряд', height:188, text:'Верхний ряд как сейчас, под ним широкий пробел и Enter. Попадать в пробел проще всего, но клавиатура выше примерно на 52.' },
-  c: { name:'В. Один ряд', height:116, text:'Всё в одну строку, клавиатура самая низкая. Кнопки узкие: на сложенном экране около 55, пробел легко перепутать с соседними.' }
+  wide: { name:'Широкий пробел (советую)', height:126, text:'Пробел занимает почти весь нижний ряд: около 220. Удаление перенесено наверх, левее микрофона. Микрофон прямо над Enter.' },
+  narrow: { name:'Удаление в нижнем ряду', height:126, text:'Расположение из прошлого макета, пробел расширен за счет остальных кнопок: около 115.' }
 };
 const PHRASES = ['Привет, буду через двадцать минут.', 'Купи, пожалуйста, молоко и хлеб.', 'Давай созвонимся вечером.'];
 const START = { note:'Список на выходные 👨‍👩‍👧 поездка', chat:'', search:'' };
 const TITLES = { note:'Заметка', chat:'Сообщение', search:'Поиск' };
 
-const state = { variant:'d', align:'right', screen:'phone', field:'note', theme:'dark', letters:false };
+const state = { variant:'wide', lang:'ru', align:'right', screen:'phone', field:'note', theme:'dark', letters:false };
 const texts = {};
 let chars = [], cursor = 0, phrase = 0, sent = '';
 const $ = id => document.getElementById(id);
@@ -255,56 +256,71 @@ function box(cls, style, ...children) {
 }
 const toLetters = () => { cancel(); state.letters = true; render(); };
 const toVoice = () => { cancel(); state.letters = false; render(); };
-const lettersKey = s => key('', 'АБВ', 'Переключиться на буквы', toLetters, false, s);
-const spaceKey = s => key('space', '<span></span>', 'Пробел', () => insert(' '), true, s);
+const lettersKey = s => key('', state.lang === 'ru' ? 'АБВ' : 'ABC', 'Переключиться на буквы', toLetters, false, s);
+const spaceLabel = () => '‹ ' + (state.lang === 'ru' ? 'Русский' : 'English') + ' ›';
+function move(step) { cursor = Math.max(0, Math.min(chars.length, cursor + step)); renderText(); }
+/* tap: space; hold, then drag: cursor; quick swipe: language */
+function spaceKey(style, extra) {
+  const base = 'k space' + (extra ? ' ' + extra : '');
+  const b = document.createElement('button');
+  b.className = base; b.textContent = spaceLabel(); b.setAttribute('aria-label', 'Пробел'); b.title = 'Пробел';
+  if (style) b.style.cssText = style;
+  let startX = 0, lastX = 0, mode = null, timer = 0;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); b.setPointerCapture(e.pointerId);
+    startX = lastX = e.clientX; mode = 'tap';
+    timer = setTimeout(() => { mode = 'cursor'; b.textContent = '◂ курсор ▸'; b.className = base + ' moving'; buzz(15); }, 300);
+  });
+  b.addEventListener('pointermove', e => {
+    if (mode === 'tap' && Math.abs(e.clientX - startX) > 24) { mode = 'swipe'; clearTimeout(timer); }
+    if (mode !== 'cursor') return;
+    while (e.clientX - lastX >= 10) { lastX += 10; move(1); }
+    while (lastX - e.clientX >= 10) { lastX -= 10; move(-1); }
+  });
+  const end = cancelled => {
+    const was = mode;
+    mode = null; clearTimeout(timer); b.textContent = spaceLabel(); b.className = base;
+    if (cancelled) return;
+    if (was === 'tap') insert(' ');
+    if (was === 'swipe') { state.lang = state.lang === 'ru' ? 'en' : 'ru'; render(); }
+  };
+  b.addEventListener('pointerup', () => end(false));
+  b.addEventListener('pointercancel', () => end(true));
+  b.addEventListener('click', e => { if (e.detail === 0) insert(' '); });
+  return b;
+}
 const enterKey = s => key('enter', ICON[state.field], 'Enter', enter, false, s);
 const fwdKey = s => key('', ICON.fwd, 'Удалить вперед', removeForward, true, s);
 const backKey = s => key('', ICON.del, 'Удалить назад', removeBack, true, s);
 
 function voiceKeyboard() {
-  const v = VARIANTS[state.variant];
-  const line = box('status', ''); line.id = 'status';
-  const body = [line];
-  const rest = v.height - 32 - 4;
-  if (state.variant === 'd') {
-    line.style.cssText = 'flex:1;height:66px;min-width:0';
-    const mic = micButton('width:64px;height:66px');
-    mic.className += ' side';
-    const wide = 'width:54px;height:52px';
-    const inner = box('inner', 'height:' + v.height + 'px;width:100%',
-      box('row', 'height:66px;padding:0 3px 0 8px', line, mic),
-      box('row', 'height:56px;justify-content:space-between;padding:4px 8px 0',
-        lettersKey(wide + ';font-size:15px'), spaceKey(wide), fwdKey(wide), backKey(wide), enterKey(wide)));
-    if (state.align === 'right') inner.style.cssText += ';margin-right:0';
-    return inner;
-  }
-  if (state.variant === 'a') {
-    body.push(box('row', 'height:' + rest + 'px;gap:4px;padding:0 8px',
-      box('col', 'flex:1.2;min-width:0', lettersKey(), spaceKey()),
-      micButton('flex:1;height:' + rest + 'px'),
-      box('col', 'flex:1.2;min-width:0', box('pair', '', fwdKey(), backKey()), enterKey())));
-  } else if (state.variant === 'b') {
-    body.push(box('row', 'height:100px',
-      box('col', 'flex:1.2;min-width:0;padding:0 8px', lettersKey()),
-      micButton('flex:1;height:100px'),
-      box('pair', 'flex:1.2;min-width:0;padding:0 8px', fwdKey(), backKey())));
-    body.push(box('row', 'height:52px;gap:4px;padding:0 8px', spaceKey('flex:3'), enterKey('flex:1')));
-  } else {
-    body.push(box('row', 'height:' + rest + 'px;gap:3px;padding:0 6px',
-      lettersKey('flex:1;font-size:15px'), spaceKey('flex:1'), micButton('width:64px;height:' + rest + 'px'),
-      fwdKey('flex:1'), backKey('flex:1'), enterKey('flex:1')));
-  }
-  return box('inner', 'height:' + (v.height) + 'px', ...body);
+  const wide = state.variant === 'wide';
+  const height = VARIANTS[state.variant].height;
+  const line = box('status', 'flex:1;height:66px;min-width:0'); line.id = 'status';
+  const mic = micButton('width:64px;height:66px' + (wide ? ';margin-left:6px' : ''));
+  mic.className += ' side';
+  const small = 'width:48px;height:52px;flex:none';
+  const enterButton = enterKey('width:54px;height:52px;flex:none');
+  const space = spaceKey('flex:1;height:52px;min-width:0');
+  const deletes = [fwdKey(small), backKey(small)];
+  const top = wide ? [line, ...deletes, mic] : [line, mic];
+  const bottom = [lettersKey(small + ';font-size:15px'), space, ...(wide ? [] : deletes), enterButton];
+  const inner = box('inner', 'height:' + height + 'px;width:100%',
+    box('row', 'height:66px;gap:6px;padding:0 3px 0 8px', ...top),
+    box('row', 'height:56px;gap:' + (wide ? 10 : 8) + 'px;padding:4px 8px 0', ...bottom));
+  if (state.align === 'right') inner.style.cssText += ';margin-right:0';
+  return inner;
 }
 function lettersKeyboard() {
   const words = box('words', ''); words.id = 'status';
   const strip = box('strip', '', words, key('', ICON.wave, 'Голосовая клавиатура', toVoice), micButton());
   const letter = c => key('', c, c, () => insert(c));
-  const r1 = box('row', '', ...'йцукенгшщзх'.split('').map(letter));
-  const r2 = box('row', '', ...'фывапролджэ'.split('').map(letter));
-  const r3 = box('row', '', ...'ячсмитьбю'.split('').map(letter), key('fn w', ICON.del, 'Удалить назад', removeBack, true));
+  const rows = state.lang === 'ru' ? ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'] : ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const r1 = box('row', '', ...rows[0].split('').map(letter));
+  const r2 = box('row', '', ...rows[1].split('').map(letter));
+  const r3 = box('row', '', ...rows[2].split('').map(letter), key('fn w', ICON.del, 'Удалить назад', removeBack, true));
   const comma = letter(','), dot = letter('.');
-  const space = key('sp', ' ', 'Пробел', () => insert(' '), true);
+  const space = spaceKey('', 'sp');
   const r4 = box('row', '', key('fn w', '?123', 'Цифры (в макете не работает)', () => {}), comma, space, dot, key('enter w', ICON[state.field], 'Enter', enter));
   return box('', '', strip, box('letters', '', r1, r2, r3, r4));
 }
