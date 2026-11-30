@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <dimen name="ustno_hide_handle_height">18dp</dimen>
+    <dimen name="ustno_hide_handle_pill_width">44dp</dimen>
+    <dimen name="ustno_hide_handle_pill_height">5dp</dimen>
+</resources>

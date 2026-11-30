@@ -34,6 +34,7 @@ import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputMethodSubtype;
 
+import dev.ustno.keyboard.hide.HideHandleView;
 import dev.ustno.keyboard.voice.VoiceInput;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -780,6 +781,7 @@ public class LatinIME extends InputMethodService implements
         KtxKt.updateSoftInputWindowLayoutParameters(this, mInputView);
         updateSuggestionStripView(view);
         mVoiceInput.attach(view);
+        HideHandleView.attach(view, () -> requestHideSelf(0));
     }
 
     public void updateSuggestionStripView(View view) {
@@ -1225,7 +1227,8 @@ public class LatinIME extends InputMethodService implements
             return;
         }
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
-        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight;
+        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight
+                - HideHandleView.shownHeight(mInputView);
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
 
