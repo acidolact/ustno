@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет: кнопка скрытия клавиатуры</title>
+<style>
+  :root { --page:#e9edf2; --ink:#1b232c; --muted:#5d6b79; --card:#fff; --line:#c9d2db; --pick:#1f5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; background:var(--page); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 14px; max-width:720px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 22px; margin-bottom:16px; }
+  .group b { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
+  .seg button { border:0; background:none; padding:7px 12px; font:inherit; color:var(--ink); cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background:var(--pick); color:#fff; }
+  .wrap { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .scroll { max-width:100%; overflow-x:auto; }
+  .notes { max-width:360px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .notes h2 { font-size:15px; margin:0 0 6px; }
+  .notes p { margin:0 0 10px; }
+  .notes ul { margin:0 0 12px; padding-left:18px; }
+
+  .phone { --screen:#fff; --panel:#e4e9ee; --key:#fff; --fn:#cdd6de; --text:#17212b; --dim:#66778a; --accent:#2f6fd0; --on:#fff;
+           width:372px; height:640px; display:flex; flex-direction:column; border:6px solid #000; border-radius:28px; overflow:hidden;
+           background:var(--screen); color:var(--text); user-select:none; -webkit-user-select:none; }
+  .phone.fold { width:712px; }
+  .phone.dark { --screen:#101419; --panel:#1b2128; --key:#313b46; --fn:#252d36; --text:#e8eef4; --dim:#8b9aab; --accent:#7fb2ff; --on:#0c1a2e; }
+  .app { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; padding:14px; gap:8px; }
+  .apptitle { margin-bottom:auto; font-size:13px; color:var(--dim); }
+  .field { min-height:56px; max-height:150px; overflow-y:auto; border:1px solid var(--fn); border-radius:14px; padding:10px 12px;
+           font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere; cursor:text; }
+  .field.on { border-color:var(--accent); }
+  .field.on::after { content:""; display:inline-block; width:2px; height:1.15em; vertical-align:text-bottom; background:var(--accent); animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+
+  .slide { display:grid; grid-template-rows:1fr; transition:grid-template-rows .18s ease; }
+  .slide > div { overflow:hidden; min-height:0; }
+  .slide.hidden { grid-template-rows:0fr; }
+  .kb { background:var(--panel); }
+  .nav { height:28px; flex:none; display:flex; align-items:center; justify-content:center; background:var(--screen); }
+  .slide:not(.hidden) + .nav { background:var(--panel); }
+  .nav i { width:110px; height:4px; border-radius:2px; background:var(--dim); }
+
+  button.k { border:0; font:inherit; color:var(--text); background:var(--key); border-radius:7px; min-width:0; padding:0;
+             display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; touch-action:none; }
+  button.k:active { filter:brightness(1.25) saturate(1.2); transform:scale(.96); }
+  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  .handle { display:flex; align-items:center; justify-content:center; height:18px; width:100%; border:0; background:none; padding:0; cursor:pointer; touch-action:none; }
+  .handle i { width:44px; height:5px; border-radius:3px; background:var(--dim); }
+  .strip { height:50px; display:flex; align-items:center; padding:0 2px; gap:2px; }
+  .strip button.k { flex:none; width:44px; height:44px; background:none; }
+  .strip .expand { width:40px; height:40px; border-radius:50%; background:var(--fn); }
+  .words { flex:1; min-width:0; display:flex; justify-content:space-around; align-items:center; color:var(--dim); overflow:hidden; white-space:nowrap; font-size:15px; }
+  .words span { overflow:hidden; text-overflow:ellipsis; min-width:0; padding:0 2px; }
+  .mic { flex:none; width:64px; height:50px; display:flex; align-items:center; justify-content:center; }
+  .mic span { width:45px; height:45px; border-radius:50%; background:var(--accent); color:var(--on); display:flex; align-items:center; justify-content:center; }
+
+  .letters { display:flex; flex-direction:column; gap:5px; padding:2px 3px 4px; }
+  .row { display:flex; gap:3px; flex:1; }
+  .row .k { flex:1; }
+  .row .k.fn { background:var(--fn); font-size:14px; }
+  .row .k.w { flex:1.5; }
+  .row .k.sp { flex:5; font-size:13px; color:var(--dim); }
+  .row .k.enter { flex:2; background:var(--accent); color:var(--on); }
+  .row .gap { flex:2.6; }
+  .show-new .new { outline:2px dashed #e53935; outline-offset:-1px; }
+
+  .meta { margin-top:8px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<h1>Кнопка скрытия клавиатуры</h1>
+<p>Переключайте варианты и пробуйте: кнопка прячет клавиатуру, нажатие на поле ввода возвращает ее. Свайпы работают и мышью: нажмите и ведите вниз. Красная пунктирная рамка показывает новый элемент. Размеры, цвета и значки приблизительные.</p>
+
+<div class="controls">
+  <div class="group"><b>Где скрытие</b><div class="seg" data-set="place">
+    <button data-v="afterArrow">А. Слева за стрелкой</button><button data-v="edge">Б. Левый край</button><button data-v="mic">В. У микрофона</button>
+    <button data-v="bottom">Г. Нижний ряд</button><button data-v="handle">Д. Ручка сверху</button><button data-v="space">Е. Свайп по пробелу</button></div></div>
+  <div class="group"><b>Значок</b><div class="seg" data-set="icon">
+    <button data-v="chevron">Стрелка вниз</button><button data-v="keyboard">Клавиатура со стрелкой</button></div></div>
+  <div class="group"><b>Высота</b><div class="seg" data-set="scale">
+    <button data-v="63">63%</button><button data-v="75">75%</button><button data-v="85">85%</button></div></div>
+  <div class="group"><b>Экран</b><div class="seg" data-set="screen">
+    <button data-v="phone">Сложенный</button><button data-v="fold">Раскрытый Fold</button></div></div>
+  <div class="group"><b>Тема</b><div class="seg" data-set="theme">
+    <button data-v="dark">Темная</button><button data-v="light">Светлая</button></div></div>
+  <div class="group"><b>Новый элемент</b><div class="seg" data-set="mark">
+    <button data-v="on">Обвести</button><button data-v="off">Как есть</button></div></div>
+</div>
+
+<div class="wrap">
+  <div class="scroll">
+    <div class="phone" id="phone">
+      <div class="app">
+        <div class="apptitle">Заметка</div>
+        <div class="field" id="field" tabindex="0" role="textbox" aria-label="Поле ввода"></div>
+      </div>
+      <div class="slide" id="slide"><div><div class="kb" id="kb"></div></div></div>
+      <div class="nav"><i></i></div>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="notes">
+    <h2 id="vname"></h2>
+    <p id="vtext"></p>
+    <h2>Плюсы</h2><ul id="pros"></ul>
+    <h2>Минусы</h2><ul id="cons"></ul>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  chevron: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  keyboard: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="11" rx="2"/><path d="M7 7h.01M12 7h.01M17 7h.01M8 10.5h8M9 18l3 3 3-3"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5"/></svg>',
+  enter: '<svg viewBox="0 0 24 24"><path d="M19 6v5a3 3 0 0 1-3 3H6M10 10l-4 4 4 4"/></svg>',
+  shift: '<svg viewBox="0 0 24 24"><path d="M12 4l8 8h-4v7H8v-7H4z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+  clip: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h6"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>'
+};
+const VARIANTS = {
+  afterArrow: { name:'А. Слева, сразу за стрелкой панели', text:'Кнопка видна всегда, и при подсказках, и при открытой панели инструментов. Одно нажатие.',
+    pros:['Далеко от микрофона','Пробел и нижний ряд не меняются','Всегда на одном месте'], cons:['Подсказкам на 44 меньше','Рядом две стрелки: лучше значок клавиатуры','Немного своего кода в верхней полосе'] },
+  edge: { name:'Б. Левый край, перед стрелкой', text:'Кнопка в самом углу, стрелка панели сдвигается правее.',
+    pros:['Самое дальнее место от микрофона','Угол легко найти не глядя'], cons:['Стрелка панели переезжает с привычного места','Подсказкам на 44 меньше','Справа налево тянуться одной рукой дальше'] },
+  mic: { name:'В. Справа, перед микрофоном', text:'Обычная закрепленная кнопка панели инструментов.',
+    pros:['Меньше всего кода','Убирается и переносится штатными настройками панели'], cons:['Можно промахнуться и скрыть клавиатуру вместо диктовки','Подсказкам на 44 меньше','Кто менял закрепленные кнопки, включит ее сам'] },
+  bottom: { name:'Г. Нижний ряд, рядом с «?123»', text:'Отдельная клавиша внизу слева.',
+    pros:['Под большим пальцем','Подсказки не меняются'], cons:['Пробел становится уже','Можно задеть при наборе','Править несколько раскладок, включая раскрытый Fold'] },
+  handle: { name:'Д. Ручка над клавиатурой', text:'Тонкая полоска сверху: нажать или потянуть вниз.',
+    pros:['Похоже на шторки Android','Не отнимает место у подсказок и клавиш'], cons:['Клавиатура выше на 18, часть выигрыша по высоте теряется','Маленькая цель для нажатия','Больше всего своего кода'] },
+  space: { name:'Е. Свайп вниз по пробелу', text:'Без кнопки. Проведите по пробелу вниз.',
+    pros:['Настройка уже есть: «Дополнительные», «Вертикальное смахивание по пробелу» (сейчас срабатывает и вверх, и вниз)','Ничего не занимает','Остается только сделать значением по умолчанию'], cons:['Жест не видно: его надо знать','Внизу мало хода пальца, рядом системная полоса'] }
+};
+
+const state = { place:'afterArrow', icon:'keyboard', scale:'75', screen:'phone', theme:'dark', mark:'on' };
+const $ = id => document.getElementById(id);
+let text = 'Список на выходные', shown = true, tools = false;
+
+function renderField() {
+  $('field').textContent = text;
+  $('field').classList.toggle('on', shown);
+}
+function setShown(v) {
+  shown = v;
+  $('slide').classList.toggle('hidden', !v);
+  $('slide').inert = !v;
+  renderField();
+  renderMeta();
+}
+function type(c) { text += c; renderField(); }
+function el(tag, cls, ...children) {
+  const d = document.createElement(tag);
+  if (cls) d.className = cls;
+  d.append(...children);
+  return d;
+}
+function key(cls, html, label, action) {
+  const b = el('button', 'k ' + cls);
+  b.innerHTML = html; b.title = label; b.setAttribute('aria-label', label);
+  if (action) b.addEventListener('click', action);
+  return b;
+}
+const hideKey = cls => key(cls + ' new', ICON[state.icon], 'Скрыть клавиатуру', () => setShown(false));
+
+/* hides on a downward drag; a tap does what onTap says */
+function swipeDown(node, onTap) {
+  let y = null;
+  node.addEventListener('pointerdown', e => { e.preventDefault(); node.setPointerCapture(e.pointerId); y = e.clientY; });
+  node.addEventListener('pointerup', e => {
+    if (y === null) return;
+    const down = e.clientY - y; y = null;
+    if (down > 22) setShown(false); else if (down < 8) onTap();
+  });
+  node.addEventListener('pointercancel', () => { y = null; });
+  node.addEventListener('click', e => { if (e.detail === 0) onTap(); });
+}
+
+function strip() {
+  const arrow = key('expand', tools ? ICON.left : ICON.right, 'Панель инструментов', () => { tools = !tools; render(); });
+  const middle = el('div', 'words');
+  if (tools) for (const [i, n] of [['gear','Настройки'],['clip','Буфер'],['undo','Отменить'],['copy','Копировать']]) middle.append(key('', ICON[i], n));
+  else for (const w of ['выходные', 'выходных', 'выход']) {
+    const s = el('span', '', w); s.addEventListener('click', () => type(' ' + w)); middle.append(s);
+  }
+  const mic = el('div', 'mic', el('span')); mic.firstChild.innerHTML = ICON.mic; mic.title = 'Диктовка (в этом макете не работает)';
+  const items = [arrow, middle, mic];
+  if (state.place === 'afterArrow') items.splice(1, 0, hideKey(''));
+  if (state.place === 'edge') items.unshift(hideKey(''));
+  if (state.place === 'mic') items.splice(2, 0, hideKey(''));
+  return el('div', 'strip', ...items);
+}
+
+function letters() {
+  const split = state.screen === 'fold';
+  const letter = c => key('', c, c, () => type(c));
+  /* on the unfolded screen every row gets a gap in the middle */
+  const row = (keys, at) => {
+    if (split) keys.splice(at, 0, el('div', 'gap'));
+    return el('div', 'row', ...keys);
+  };
+  const chars = s => s.split('').map(letter);
+  const back = () => key('fn w', ICON.del, 'Удалить', () => { text = text.slice(0, -1); renderField(); });
+  const space = cls => {
+    const b = key(cls, 'Русский', 'Пробел');
+    swipeDownOrType(b);
+    return b;
+  };
+  const bottom = [key('fn w', '?123', 'Цифры'), letter(',')];
+  if (state.place === 'bottom') bottom.splice(1, 0, hideKey('fn'));
+  bottom.push(space('sp'));
+  if (split) bottom.push(el('div', 'gap'), space('sp'));
+  bottom.push(letter('.'), key('enter', ICON.enter, 'Enter', () => type('\n')));
+  const box = el('div', 'letters',
+    row(chars('1234567890'), 5),
+    row(chars('йцукенгшщзх'), 5),
+    row(chars('фывапролджэ'), 5),
+    row([key('fn', ICON.shift, 'Shift'), ...chars('ячсмитьбю'), back()], 5),
+    el('div', 'row', ...bottom));
+  /* about 270 at 100% in portrait */
+  box.style.height = Math.round(270 * state.scale / 100) + 'px';
+  return box;
+}
+function swipeDownOrType(b) {
+  if (state.place !== 'space') { b.addEventListener('click', () => type(' ')); return; }
+  b.classList.add('new');
+  swipeDown(b, () => type(' '));
+}
+
+function renderMeta() {
+  const keys = Math.round(270 * state.scale / 100);
+  const total = keys + 50 + (state.place === 'handle' ? 18 : 0);
+  $('meta').textContent = shown ? 'Высота клавиш около ' + keys + ', вся клавиатура около ' + total + '.'
+    : 'Клавиатура скрыта. Нажмите на поле ввода.';
+}
+function render() {
+  $('phone').className = 'phone' + (state.screen === 'fold' ? ' fold' : '') + (state.theme === 'dark' ? ' dark' : '') + (state.mark === 'on' ? ' show-new' : '');
+  const parts = [strip(), letters()];
+  if (state.place === 'handle') {
+    const h = el('button', 'handle new', el('i'));
+    h.setAttribute('aria-label', 'Скрыть клавиатуру');
+    swipeDown(h, () => setShown(false));
+    parts.unshift(h);
+  }
+  $('kb').replaceChildren(...parts);
+  const v = VARIANTS[state.place];
+  $('vname').textContent = v.name; $('vtext').textContent = v.text;
+  for (const id of ['pros', 'cons']) $(id).replaceChildren(...v[id].map(t => el('li', '', t)));
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b =>
+    b.setAttribute('aria-pressed', state[seg.dataset.set] === b.dataset.v)));
+  setShown(shown);
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  state[b.parentElement.dataset.set] = b.dataset.v;
+  shown = true;
+  render();
+}));
+$('field').addEventListener('click', () => setShown(true));
+$('field').addEventListener('keydown', e => { if (e.key === 'Enter') setShown(true); });
+render();
+</script>
+</body>
+</html>
