@@ -261,7 +261,7 @@ function box(cls, style, ...children) {
 const toLetters = () => { cancel(); state.letters = true; render(); };
 const toVoice = () => { cancel(); state.letters = false; render(); };
 const lettersKey = s => key('', state.lang === 'ru' ? 'АБВ' : 'ABC', 'Переключиться на буквы', toLetters, false, s);
-const spaceLabel = () => '‹ ' + (state.lang === 'ru' ? 'Русский' : 'English') + ' ›';
+const spaceLabel = () => state.lang === 'ru' ? 'Русский' : 'English';
 function move(step) { cursor = Math.max(0, Math.min(chars.length, cursor + step)); renderText(); }
 /* tap: space; hold, then drag: cursor; quick swipe: language */
 function spaceKey(style, extra) {
@@ -273,7 +273,7 @@ function spaceKey(style, extra) {
   b.addEventListener('pointerdown', e => {
     e.preventDefault(); b.setPointerCapture(e.pointerId);
     startX = lastX = e.clientX; mode = 'tap';
-    timer = setTimeout(() => { mode = 'cursor'; b.textContent = '◂ курсор ▸'; b.className = base + ' moving'; buzz(15); }, 300);
+    timer = setTimeout(() => { mode = 'cursor'; b.className = base + ' moving'; buzz(15); }, 300);
   });
   b.addEventListener('pointermove', e => {
     if (mode === 'tap' && Math.abs(e.clientX - startX) > 24) { mode = 'swipe'; clearTimeout(timer); }
@@ -283,7 +283,7 @@ function spaceKey(style, extra) {
   });
   const end = cancelled => {
     const was = mode;
-    mode = null; clearTimeout(timer); b.textContent = spaceLabel(); b.className = base;
+    mode = null; clearTimeout(timer); b.className = base;
     if (cancelled) return;
     if (was === 'tap') insert(' ');
     if (was === 'swipe') { state.lang = state.lang === 'ru' ? 'en' : 'ru'; render(); }
