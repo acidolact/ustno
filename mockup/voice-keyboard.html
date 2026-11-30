@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет: голосовая клавиатура с пробелом и Enter</title>
+<style>
+  :root { --page:#e9edf2; --ink:#1b232c; --muted:#5d6b79; --card:#fff; --line:#c9d2db; --pick:#1f5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; background:var(--page); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 14px; max-width:720px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 22px; margin-bottom:16px; }
+  .group b { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
+  .seg button { border:0; background:none; padding:7px 12px; font:inherit; color:var(--ink); cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background:var(--pick); color:#fff; }
+  .wrap { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .scroll { max-width:100%; overflow-x:auto; }
+  .notes { max-width:360px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .notes h2 { font-size:15px; margin:0 0 6px; }
+  .notes p { margin:0 0 10px; }
+  .notes ul { margin:0; padding-left:18px; }
+
+  .phone { --screen:#fff; --panel:#e4e9ee; --key:#fff; --fn:#cdd6de; --text:#17212b; --dim:#66778a; --accent:#2f6fd0; --on:#fff;
+           width:372px; border:6px solid #000; border-radius:28px; overflow:hidden; background:var(--screen); color:var(--text);
+           user-select:none; -webkit-user-select:none; }
+  .phone.fold { width:712px; }
+  .phone.dark { --screen:#101419; --panel:#1b2128; --key:#313b46; --fn:#252d36; --text:#e8eef4; --dim:#8b9aab; --accent:#7fb2ff; --on:#0c1a2e; }
+  .app { height:240px; display:flex; flex-direction:column; justify-content:flex-end; padding:14px; gap:8px; }
+  .apptitle { margin-bottom:auto; font-size:13px; color:var(--dim); }
+  .field { min-height:64px; max-height:170px; overflow-y:auto; border:1px solid var(--fn); border-radius:14px; padding:10px 12px;
+           font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere; cursor:text; }
+  .caret { display:inline-block; width:2px; height:1.15em; margin:0 -1px; vertical-align:text-bottom; background:var(--accent); animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+
+  .kb { background:var(--panel); padding-bottom:28px; }
+  .inner { margin:0 auto; max-width:420px; display:flex; flex-direction:column; }
+  .status { height:32px; padding:0 8px; display:flex; align-items:center; justify-content:center; font-size:13px; line-height:1.15; text-align:center; }
+  button.k { border:0; font:inherit; color:var(--text); background:var(--fn); border-radius:8px; height:48px; min-width:0; padding:0;
+             display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; touch-action:none; }
+  button.k:active { filter:brightness(1.25) saturate(1.2); transform:scale(.97); }
+  button.k.space { background:var(--key); }
+  button.k.enter { background:var(--accent); color:var(--on); }
+  button.k.space span { display:block; width:44%; max-width:90px; min-width:22px; height:9px; border:2px solid var(--dim); border-top:0; }
+  svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  .row { display:flex; align-items:center; }
+  .col { display:flex; flex-direction:column; justify-content:center; gap:4px; }
+  .pair { display:flex; gap:2px; }
+  .pair .k { flex:1; }
+  .micbox { position:relative; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; border:0; background:none; padding:0; align-self:stretch; }
+  .circle { position:relative; z-index:1; width:45px; height:45px; border-radius:50%; background:var(--accent); color:var(--on);
+            display:flex; align-items:center; justify-content:center; }
+  .glow, .ring { position:absolute; left:50%; top:50%; border-radius:50%; pointer-events:none; opacity:0; }
+  .glow { width:96px; height:96px; margin:-48px; background:radial-gradient(circle, rgba(229,57,53,.75) 0 24%, rgba(229,57,53,0) 70%); }
+  .ring { width:58px; height:58px; margin:-29px; background:rgba(229,57,53,.35); }
+  .rec .circle { width:39px; height:39px; background:#e53935; color:#fff; }
+  .rec .glow { animation:glow 1s ease-in-out infinite; }
+  .rec .ring { opacity:1; transition:transform .12s; }
+  @keyframes glow { 0%,100% { opacity:.55; transform:scale(.75); } 50% { opacity:1; transform:scale(1); } }
+
+  .strip { height:50px; display:flex; align-items:center; gap:4px; padding:0 4px; }
+  .strip .words { flex:1; display:flex; justify-content:space-around; color:var(--dim); overflow:hidden; white-space:nowrap; }
+  .strip .k { width:40px; height:40px; background:none; }
+  .strip .micbox { width:64px; height:50px; }
+  .strip .glow { width:76px; height:50px; margin:-25px -38px; }
+  .strip .ring { width:49px; height:49px; margin:-24.5px; }
+  .letters { display:flex; flex-direction:column; gap:6px; padding:2px 4px 4px; }
+  .letters .row { gap:3px; }
+  .letters .k { flex:1; background:var(--key); height:44px; }
+  .letters .k.fn { background:var(--fn); font-size:15px; }
+  .letters .k.w { flex:1.5; }
+  .letters .k.sp { flex:5; }
+  .letters .k.enter { background:var(--accent); color:var(--on); }
+  .meta { margin-top:8px; font-size:13px; color:var(--muted); }
+  .buzz { display:inline-block; margin-left:10px; padding:1px 8px; border-radius:10px; background:#e53935; color:#fff; opacity:0; }
+  .buzz.on { opacity:1; }
+</style>
+</head>
+<body>
+<h1>Голосовая клавиатура: пробел и Enter</h1>
+<p>Выберите вариант и попробуйте. Всё нажимается: удерживайте микрофон, удаляйте с удержанием, ткните в текст, чтобы переставить курсор. Звук не записывается, текст диктовки выдуман. Цвета и значки условные: в приложении они берутся из темы клавиатуры.</p>
+
+<div class="controls">
+  <div class="group"><b>Вариант расположения</b><div class="seg" data-set="variant">
+    <button data-v="a">А. По бокам</button><button data-v="b">Б. Нижний ряд</button><button data-v="c">В. Один ряд</button></div></div>
+  <div class="group"><b>Экран</b><div class="seg" data-set="screen">
+    <button data-v="phone">Сложенный</button><button data-v="fold">Раскрытый Fold</button></div></div>
+  <div class="group"><b>Поле</b><div class="seg" data-set="field">
+    <button data-v="note">Заметка</button><button data-v="chat">Сообщение</button><button data-v="search">Поиск</button></div></div>
+  <div class="group"><b>Тема</b><div class="seg" data-set="theme">
+    <button data-v="dark">Темная</button><button data-v="light">Светлая</button></div></div>
+</div>
+
+<div class="wrap">
+  <div class="scroll">
+    <div class="phone" id="phone">
+      <div class="app">
+        <div class="apptitle" id="apptitle"></div>
+        <div class="field" id="field"></div>
+      </div>
+      <div class="kb" id="kb"></div>
+    </div>
+    <div class="meta"><span id="meta"></span><span class="buzz" id="buzz">вибрация</span></div>
+  </div>
+  <div class="notes">
+    <h2 id="vname"></h2>
+    <p id="vtext"></p>
+    <h2>Как ведут себя кнопки</h2>
+    <ul>
+      <li><b>Пробел:</b> один за нажатие, при удержании повторяется. Свайпа курсора на нем нет.</li>
+      <li><b>Enter:</b> как на буквенной клавиатуре. Значок зависит от поля: новая строка, отправить, поиск.</li>
+      <li><b>Удаление:</b> ⌦ вперед, ⌫ назад, как сейчас.</li>
+      <li><b>Микрофон:</b> размер прежний.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M9 6h11v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M19 6v5a3 3 0 0 1-3 3H6M10 10l-4 4 4 4"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M4 5l17 7-17 7 3-7zM7 12h8"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
+  wave: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>'
+};
+const VARIANTS = {
+  a: { name:'А. По бокам (советую)', height:136, text:'Высота не меняется. Слева «АБВ» и пробел, справа удаление и Enter, микрофон остается в центре. Кнопки по высоте 48 вместо нынешних 52, чтобы поместились два ряда.' },
+  b: { name:'Б. Нижний ряд', height:188, text:'Верхний ряд как сейчас, под ним широкий пробел и Enter. Попадать в пробел проще всего, но клавиатура выше примерно на 52.' },
+  c: { name:'В. Один ряд', height:116, text:'Всё в одну строку, клавиатура самая низкая. Кнопки узкие: на сложенном экране около 55, пробел легко перепутать с соседними.' }
+};
+const PHRASES = ['Привет, буду через двадцать минут.', 'Купи, пожалуйста, молоко и хлеб.', 'Давай созвонимся вечером.'];
+const START = { note:'Список на выходные 👨‍👩‍👧 поездка', chat:'', search:'' };
+const TITLES = { note:'Заметка', chat:'Сообщение', search:'Поиск' };
+
+const state = { variant:'a', screen:'phone', field:'note', theme:'dark', letters:false };
+const texts = {};
+let chars = [], cursor = 0, phrase = 0, sent = '';
+const $ = id => document.getElementById(id);
+const split = s => window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter('ru').segment(s), x => x.segment) : Array.from(s);
+
+function loadField() {
+  const t = texts[state.field] || (texts[state.field] = { chars:split(START[state.field]), cursor:null });
+  chars = t.chars; cursor = t.cursor === null ? chars.length : t.cursor; sent = '';
+}
+function saveField() { texts[state.field] = { chars, cursor }; }
+
+function renderText() {
+  const field = $('field');
+  field.textContent = '';
+  for (let i = 0; i <= chars.length; i++) {
+    if (i === cursor) { const c = document.createElement('i'); c.className = 'caret'; field.appendChild(c); }
+    if (i < chars.length) { const s = document.createElement('span'); s.textContent = chars[i]; s.dataset.i = i; field.appendChild(s); }
+  }
+  $('apptitle').textContent = TITLES[state.field] + (sent ? ' · ' + sent : '');
+}
+function insert(s) { const add = split(s); chars.splice(cursor, 0, ...add); cursor += add.length; renderText(); }
+function removeBack() { if (cursor > 0) { chars.splice(--cursor, 1); renderText(); } }
+function removeForward() { if (cursor < chars.length) { chars.splice(cursor, 1); renderText(); } }
+function enter() {
+  if (state.field === 'note') return insert('\n');
+  if (!chars.length) return;
+  sent = (state.field === 'chat' ? 'отправлено: «' : 'ищем: «') + chars.join('') + '»';
+  if (state.field === 'chat') { chars = []; cursor = 0; }
+  renderText();
+}
+
+/* hold to talk */
+let recording = false, startedAt = 0, timers = [], statusTimer = 0, run = 0;
+function status(text, ms) {
+  clearTimeout(statusTimer);
+  const el = $('status');
+  if (el) el.textContent = text;
+  if (ms) statusTimer = setTimeout(() => status(''), ms);
+}
+function buzz(ms) {
+  $('buzz').classList.add('on');
+  setTimeout(() => $('buzz').classList.remove('on'), 160);
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+function stopRecording() {
+  recording = false;
+  timers.forEach(clearInterval); timers = [];
+  document.querySelectorAll('.micbox').forEach(m => m.classList.remove('rec'));
+}
+function press(mic) {
+  if (recording) return;
+  recording = true; run++; startedAt = Date.now();
+  mic.classList.add('rec');
+  status('Говорите. Отпустите, чтобы вставить');
+  buzz(25);
+  timers.push(setInterval(() => buzz(12), 1000));
+  timers.push(setInterval(() => { const r = mic.querySelector('.ring'); r.style.transform = 'scale(' + (0.8 + Math.random() * 0.4) + ')'; }, 130));
+}
+function release() {
+  if (!recording) return;
+  const short = Date.now() - startedAt < 300, mine = ++run;
+  stopRecording();
+  if (short) return status('Удерживайте и говорите', 3000);
+  status('Распознаю…');
+  setTimeout(() => {
+    if (mine !== run) return;
+    const before = chars[cursor - 1];
+    insert((before && !/\s/.test(before) ? ' ' : '') + PHRASES[phrase++ % PHRASES.length]);
+    status('');
+  }, 700);
+}
+function cancel() { if (recording) { run++; stopRecording(); status(''); } }
+
+/* keys */
+let repeatStop = () => {};
+function hold(el, action, repeats) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); repeatStop(); action();
+    if (!repeats) return;
+    let every = 0;
+    const first = setTimeout(() => { every = setInterval(action, 50); }, 400);
+    repeatStop = () => { clearTimeout(first); clearInterval(every); };
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(n => el.addEventListener(n, () => repeatStop()));
+  el.addEventListener('click', e => { if (e.detail === 0) action(); });
+}
+function key(cls, html, label, action, repeats, style) {
+  const b = document.createElement('button');
+  b.className = 'k ' + cls; b.innerHTML = html; b.setAttribute('aria-label', label); b.title = label;
+  if (style) b.style.cssText = style;
+  hold(b, action, repeats);
+  return b;
+}
+function micButton(style) {
+  const b = document.createElement('button');
+  b.className = 'micbox'; b.setAttribute('aria-label', 'Удерживайте для диктовки');
+  if (style) b.style.cssText = style;
+  b.innerHTML = '<span class="glow"></span><span class="ring"></span><span class="circle">' + ICON.mic + '</span>';
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b); });
+  b.addEventListener('pointerup', release);
+  b.addEventListener('pointercancel', cancel);
+  b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(b); });
+  b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+  return b;
+}
+function box(cls, style, ...children) {
+  const d = document.createElement('div');
+  d.className = cls; if (style) d.style.cssText = style;
+  d.append(...children);
+  return d;
+}
+const toLetters = () => { cancel(); state.letters = true; render(); };
+const toVoice = () => { cancel(); state.letters = false; render(); };
+const lettersKey = s => key('', 'АБВ', 'Переключиться на буквы', toLetters, false, s);
+const spaceKey = s => key('space', '<span></span>', 'Пробел', () => insert(' '), true, s);
+const enterKey = s => key('enter', ICON[state.field], 'Enter', enter, false, s);
+const fwdKey = s => key('', ICON.fwd, 'Удалить вперед', removeForward, true, s);
+const backKey = s => key('', ICON.del, 'Удалить назад', removeBack, true, s);
+
+function voiceKeyboard() {
+  const v = VARIANTS[state.variant];
+  const line = box('status', ''); line.id = 'status';
+  const body = [line];
+  const rest = v.height - 32 - 4;
+  if (state.variant === 'a') {
+    body.push(box('row', 'height:' + rest + 'px;gap:4px;padding:0 8px',
+      box('col', 'flex:1.2;min-width:0', lettersKey(), spaceKey()),
+      micButton('flex:1;height:' + rest + 'px'),
+      box('col', 'flex:1.2;min-width:0', box('pair', '', fwdKey(), backKey()), enterKey())));
+  } else if (state.variant === 'b') {
+    body.push(box('row', 'height:100px',
+      box('col', 'flex:1.2;min-width:0;padding:0 8px', lettersKey()),
+      micButton('flex:1;height:100px'),
+      box('pair', 'flex:1.2;min-width:0;padding:0 8px', fwdKey(), backKey())));
+    body.push(box('row', 'height:52px;gap:4px;padding:0 8px', spaceKey('flex:3'), enterKey('flex:1')));
+  } else {
+    body.push(box('row', 'height:' + rest + 'px;gap:3px;padding:0 6px',
+      lettersKey('flex:1;font-size:15px'), spaceKey('flex:1'), micButton('width:64px;height:' + rest + 'px'),
+      fwdKey('flex:1'), backKey('flex:1'), enterKey('flex:1')));
+  }
+  return box('inner', 'height:' + (v.height) + 'px', ...body);
+}
+function lettersKeyboard() {
+  const words = box('words', ''); words.id = 'status';
+  const strip = box('strip', '', words, key('', ICON.wave, 'Голосовая клавиатура', toVoice), micButton());
+  const letter = c => key('', c, c, () => insert(c));
+  const r1 = box('row', '', ...'йцукенгшщзх'.split('').map(letter));
+  const r2 = box('row', '', ...'фывапролджэ'.split('').map(letter));
+  const r3 = box('row', '', ...'ячсмитьбю'.split('').map(letter), key('fn w', ICON.del, 'Удалить назад', removeBack, true));
+  const comma = letter(','), dot = letter('.');
+  const space = key('sp', ' ', 'Пробел', () => insert(' '), true);
+  const r4 = box('row', '', key('fn w', '?123', 'Цифры (в макете не работает)', () => {}), comma, space, dot, key('enter w', ICON[state.field], 'Enter', enter));
+  return box('', '', strip, box('letters', '', r1, r2, r3, r4));
+}
+function render() {
+  $('phone').className = 'phone' + (state.screen === 'fold' ? ' fold' : '') + (state.theme === 'dark' ? ' dark' : '');
+  $('kb').replaceChildren(state.letters ? lettersKeyboard() : voiceKeyboard());
+  const v = VARIANTS[state.variant];
+  $('vname').textContent = v.name;
+  $('vtext').textContent = v.text;
+  $('meta').textContent = state.letters ? 'Буквы. Значок волн на верхней полосе возвращает голосовую клавиатуру.'
+    : 'Высота около ' + v.height + ' (сейчас в приложении около 136; зависит от настроек высоты).';
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b =>
+    b.setAttribute('aria-pressed', state[seg.dataset.set] === b.dataset.v)));
+  renderText();
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  const name = b.parentElement.dataset.set;
+  cancel();
+  if (name === 'field') { saveField(); state.field = b.dataset.v; state.letters = false; loadField(); }
+  else state[name] = b.dataset.v;
+  if (name === 'variant') state.letters = false;
+  render();
+}));
+$('field').addEventListener('click', e => {
+  const s = e.target.closest('span');
+  if (s) { const r = s.getBoundingClientRect(); cursor = Number(s.dataset.i) + (e.clientX > r.left + r.width / 2 ? 1 : 0); }
+  else if (e.target === $('field')) cursor = chars.length;
+  renderText();
+});
+window.addEventListener('pointerup', () => repeatStop());
+window.addEventListener('blur', () => { repeatStop(); cancel(); });
+loadField();
+render();
+</script>
+</body>
+</html>
