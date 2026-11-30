@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- The compact voice keyboard, one of the views in the keyboard wrapper. Colors are set in code. -->
+<dev.ustno.keyboard.voice.VoiceKeyboardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ustno_voice_keyboard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:visibility="gone">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/ustno_voice_keyboard_status"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/ustno_voice_keyboard_status_height"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="13sp"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="invisible" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp">
+            <!-- both sides are equally wide, which keeps the voice button in the middle -->
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.2">
+                <TextView
+                    android:id="@+id/ustno_voice_keyboard_letters"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/ustno_voice_keyboard_key_height"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:gravity="center"
+                    android:text="@string/ustno_voice_keyboard_letters"
+                    android:textSize="18sp"
+                    android:maxLines="1"
+                    android:contentDescription="@string/ustno_voice_keyboard_letters_description"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:soundEffectsEnabled="false" />
+            </FrameLayout>
+            <dev.ustno.keyboard.voice.PushToTalkButton
+                android:id="@+id/ustno_voice_keyboard_button"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/ustno_ptt_button"
+                android:soundEffectsEnabled="false" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.2"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <!-- the backspace icon, mirrored -->
+                <ImageButton
+                    android:id="@+id/ustno_voice_keyboard_delete_forward"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/ustno_voice_keyboard_key_height"
+                    android:layout_weight="1"
+                    android:layout_marginStart="1dp"
+                    android:layout_marginEnd="1dp"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:scaleX="-1"
+                    android:src="@drawable/sym_keyboard_delete_rounded"
+                    android:contentDescription="@string/ustno_voice_keyboard_delete_forward"
+                    android:soundEffectsEnabled="false" />
+                <ImageButton
+                    android:id="@+id/ustno_voice_keyboard_delete"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/ustno_voice_keyboard_key_height"
+                    android:layout_weight="1"
+                    android:layout_marginStart="1dp"
+                    android:layout_marginEnd="1dp"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/sym_keyboard_delete_rounded"
+                    android:contentDescription="@string/ustno_voice_keyboard_delete"
+                    android:soundEffectsEnabled="false" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</dev.ustno.keyboard.voice.VoiceKeyboardView>
