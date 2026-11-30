@@ -27,9 +27,9 @@ class XUstnoKeyboardDefaultsTest { // X prefix for the same reason as in XLinkTe
         prefs.edit { clear() }
     }
 
-    @Test fun heightIs63PercentInEveryPosition() {
+    @Test fun heightIs75PercentInEveryPosition() {
         for (landscape in bothStates) for (folded in bothStates)
-            assertEquals(0.63f, Settings.readHeightScale(prefs, landscape, folded))
+            assertEquals(0.75f, Settings.readHeightScale(prefs, landscape, folded))
     }
 
     @Test fun aChosenHeightIsKept() {
@@ -38,7 +38,7 @@ class XUstnoKeyboardDefaultsTest { // X prefix for the same reason as in XLinkTe
         )
         prefs.edit { putFloat(key, 1.2f) }
         assertEquals(1.2f, Settings.readHeightScale(prefs, false, false))
-        assertEquals(0.63f, Settings.readHeightScale(prefs, true, false))
+        assertEquals(0.75f, Settings.readHeightScale(prefs, true, false))
     }
 
     // the test device is no foldable

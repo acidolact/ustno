@@ -12,6 +12,16 @@
     android:layout_gravity="bottom"
     android:orientation="vertical" >
 
+    <dev.ustno.keyboard.hide.HideHandleView
+        android:id="@+id/ustno_hide_handle"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/ustno_hide_handle_height"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/ustno_hide_keyboard"
+        android:soundEffectsEnabled="false"
+        style="?attr/suggestionStripViewStyle" />
+
     <include
         android:id="@+id/strip_container"
         layout="@layout/strip_container" />
