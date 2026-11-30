@@ -72,10 +72,10 @@ fun AppearanceScreen(
         SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE,
         R.string.settings_category_miscellaneous,
         Settings.PREF_ENABLE_SPLIT_KEYBOARD,
-        if (prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
-            || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
-            || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
-            || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
+        if (Settings.readSplitKeyboardEnabled(prefs, true, false)
+            || Settings.readSplitKeyboardEnabled(prefs, false, false)
+            || Settings.readSplitKeyboardEnabled(prefs, false, true)
+            || Settings.readSplitKeyboardEnabled(prefs, true, true)
             )
             Settings.PREF_SPLIT_SPACER_SCALE_PREFIX else null,
         if (prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS))
@@ -213,18 +213,22 @@ fun createAppearanceSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_ENABLE_SPLIT_KEYBOARD, R.string.enable_split_keyboard) {
         var show by remember { mutableStateOf(false) }
+        // key, name, and the value in effect while nothing is chosen
+        val unfoldedDefault = Defaults.PREF_ENABLE_SPLIT_KEYBOARD(false, FoldableUtils.isFoldable)
+        val foldedDefault = Defaults.PREF_ENABLE_SPLIT_KEYBOARD(true, FoldableUtils.isFoldable)
         val prefAndName = listOfNotNull(
-            Settings.PREF_ENABLE_SPLIT_KEYBOARD to stringResource(R.string.button_default),
-            Settings.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE to stringResource(R.string.landscape),
+            Triple(Settings.PREF_ENABLE_SPLIT_KEYBOARD, stringResource(R.string.button_default), unfoldedDefault),
+            Triple(Settings.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE, stringResource(R.string.landscape), unfoldedDefault),
             if (!FoldableUtils.isFoldable) null else
-                Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED to stringResource(R.string.folded),
+                Triple(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED, stringResource(R.string.folded), foldedDefault),
             if (!FoldableUtils.isFoldable) null else
-                Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE to stringResource(R.string.folded) + " / " + stringResource(R.string.landscape)
+                Triple(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE,
+                    stringResource(R.string.folded) + " / " + stringResource(R.string.landscape), foldedDefault)
         )
         Preference(
             name = stringResource(R.string.enable_split_keyboard),
             onClick = { show = true },
-            description = prefAndName.filter { LocalContext.current.prefs().getBoolean(it.first, Defaults.PREF_ENABLE_SPLIT_KEYBOARD) }
+            description = prefAndName.filter { LocalContext.current.prefs().getBoolean(it.first, it.third) }
                 .joinToString(", ") { it.second }.takeIf { it.isNotEmpty() }
         )
         if (show) {
@@ -236,7 +240,7 @@ fun createAppearanceSettings(context: Context) = listOf(
                 content = {
                     Column {
                         prefAndName.forEach {
-                            SwitchPreference(name = it.second, key = it.first, default = Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
+                            SwitchPreference(name = it.second, key = it.first, default = it.third)
                         }
                     }
                 }

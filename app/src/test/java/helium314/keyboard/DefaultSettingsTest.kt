@@ -15,6 +15,10 @@ class DefaultSettingsTest {
         assertTrue(Defaults.PREF_SHOW_NUMBER_ROW)
     }
 
+    @Test fun keysVibrateByDefault() {
+        assertTrue(Defaults.PREF_VIBRATE_ON)
+    }
+
     // hold moves the cursor, a quick swipe switches the language
     @Test fun spaceBarGesturesByDefault() {
         assertTrue(Defaults.PREF_SPACE_HOLD_CURSOR)

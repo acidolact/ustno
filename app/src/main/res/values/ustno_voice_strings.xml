@@ -13,8 +13,6 @@
     <string name="ustno_ptt_recognizing_limit">%1$d s limit reached. Recognizing…</string>
     <string name="ustno_ptt_hold">Hold and speak</string>
     <string name="ustno_ptt_use_button">To dictate, hold the round microphone button above the keys</string>
-    <!-- the same on the voice keyboard, which has no keys below the button -->
-    <string name="ustno_ptt_use_button_voice_keyboard">To dictate, hold the round microphone button</string>
     <string name="ustno_ptt_locked">Voice input works after the phone has been unlocked once</string>
     <string name="ustno_ptt_need_mic">Allow microphone access, then hold the button again</string>
     <string name="ustno_ptt_need_model">The speech model is not ready</string>

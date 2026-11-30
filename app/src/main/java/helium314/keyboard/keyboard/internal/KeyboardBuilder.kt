@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.res.Resources
 import android.util.Xml
 import androidx.annotation.XmlRes
+import dev.ustno.keyboard.layout.WideEnter
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.Key.KeyParams
 import helium314.keyboard.keyboard.Keyboard
@@ -188,7 +189,9 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
     // reduce width of symbol and action key if in the (to be split) row, and add this width to space to keep other key size constant
     private fun reduceSymbolAndActionKeyWidth(row: ArrayList<KeyParams>) {
         val spaceKey = row.first { it.mCode == Constants.CODE_SPACE }
-        if (spaceKey.mWidth >= 0.5) return // only if space key is small
+        val actionKey = row.firstOrNull { it.mBackgroundType == Key.BACKGROUND_TYPE_ACTION }
+        val actionKeyWidth = actionKey?.mWidth ?: 0f
+        if (WideEnter.spaceHadHalfTheRow(spaceKey.mWidth, actionKeyWidth)) return // only if space key is small
         val symbolKey = row.firstOrNull { it.mCode == KeyCode.SYMBOL_ALPHA }
         val symbolKeyWidth = symbolKey?.mWidth ?: 0f
         if (symbolKeyWidth > mParams.mDefaultKeyWidth) {
@@ -196,10 +199,9 @@ open class KeyboardBuilder<KP : KeyboardParams>(protected val mContext: Context,
             symbolKey.mWidth -= widthToChange
             spaceKey.mWidth += widthToChange
         }
-        val actionKey = row.firstOrNull { it.mBackgroundType == Key.BACKGROUND_TYPE_ACTION }
-        val actionKeyWidth = actionKey?.mWidth ?: 0f
-        if (actionKeyWidth > mParams.mDefaultKeyWidth * 1.1f) { // allow it to stay a little wider
-            val widthToChange = actionKey!!.mWidth - mParams.mDefaultKeyWidth * 1.1f
+        val maxActionKeyWidth = WideEnter.widened(mParams.mDefaultKeyWidth * 1.1f)
+        if (actionKeyWidth > maxActionKeyWidth) { // allow it to stay a little wider
+            val widthToChange = actionKey!!.mWidth - maxActionKeyWidth
             actionKey.mWidth -= widthToChange
             spaceKey.mWidth += widthToChange
         }

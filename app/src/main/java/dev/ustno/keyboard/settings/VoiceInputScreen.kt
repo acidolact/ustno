@@ -14,11 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.ustno.keyboard.mic.MicPermissionSection
-import dev.ustno.keyboard.voice.PREF_VOICE_KEYBOARD
-import dev.ustno.keyboard.voice.PREF_VOICE_KEYBOARD_DEFAULT
 import helium314.keyboard.latin.R
 import helium314.keyboard.settings.SearchSettingsScreen
-import helium314.keyboard.settings.preferences.SwitchPreference
 
 @Composable
 fun VoiceInputScreen(onClickBack: () -> Unit) {
@@ -31,12 +28,6 @@ fun VoiceInputScreen(onClickBack: () -> Unit) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
             ) {
-                SwitchPreference(
-                    name = stringResource(R.string.ustno_voice_keyboard_setting),
-                    key = PREF_VOICE_KEYBOARD,
-                    default = PREF_VOICE_KEYBOARD_DEFAULT,
-                    description = stringResource(R.string.ustno_voice_keyboard_setting_summary),
-                )
                 MicPermissionSection()
             }
         }

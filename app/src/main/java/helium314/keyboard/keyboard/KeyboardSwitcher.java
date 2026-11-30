@@ -78,8 +78,6 @@ public final class KeyboardSwitcher {
     private ClipboardHistoryView mClipboardHistoryView;
     private TextView mFakeToastView;
     private ImageView mBackgroundGatheringIndicator;
-    // the compact keyboard of dev.ustno.keyboard.voice, shown instead of the keys and the strip
-    private View mVoiceKeyboardView;
     private LatinIME mLatinIME;
     private RichInputMethodManager mRichImm;
     private boolean mIsHardwareAcceleratedDrawingEnabled;
@@ -253,34 +251,6 @@ public final class KeyboardSwitcher {
         mSuggestionStripView.setVisibility(stripVisibility);
         mClipboardHistoryView.setVisibility(View.GONE);
         mClipboardHistoryView.stopClipboardHistory();
-        updateVoiceKeyboard();
-    }
-
-    /** Puts the voice keyboard in the place of the keys and the strip, or takes it away again. */
-    public void updateVoiceKeyboard() {
-        if (mVoiceKeyboardView == null) return;
-        final boolean keysShown = mMainKeyboardFrame.getVisibility() == View.VISIBLE
-                && mKeyboardViewWrapper.getVisibility() == View.VISIBLE
-                && mEmojiPalettesView.getVisibility() != View.VISIBLE
-                && mClipboardHistoryView.getVisibility() != View.VISIBLE;
-        if (mLatinIME.getVoiceInput().showsVoiceKeyboard(keysShown)) {
-            mVoiceKeyboardView.setVisibility(View.VISIBLE);
-            mVoiceKeyboardView.requestLayout(); // its size follows the keyboard settings
-            mKeyboardView.setVisibility(View.GONE);
-            mStripContainer.setVisibility(View.GONE);
-            setBackgroundGatheringIndicatorPosition();
-        } else if (mVoiceKeyboardView.getVisibility() == View.VISIBLE) {
-            mVoiceKeyboardView.setVisibility(View.GONE);
-            if (keysShown) {
-                mKeyboardView.setVisibility(View.VISIBLE);
-                mStripContainer.setVisibility(mLatinIME.hasSuggestionStripView() ? View.VISIBLE : View.GONE);
-            }
-            setBackgroundGatheringIndicatorPosition();
-        }
-    }
-
-    private boolean isShowingVoiceKeyboard() {
-        return mVoiceKeyboardView != null && mVoiceKeyboardView.isShown();
     }
 
     public void toggleLayout(@NonNull LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode) {
@@ -309,7 +279,7 @@ public final class KeyboardSwitcher {
     }
 
     public KeyboardSwitchState getKeyboardSwitchState() {
-        boolean hidden = !isShowingEmojiPalettes() && !isShowingClipboardHistory() && !isShowingVoiceKeyboard()
+        boolean hidden = !isShowingEmojiPalettes() && !isShowingClipboardHistory()
                 && (mKeyboardLayoutSet == null
                 || mKeyboardView == null
                 || !mKeyboardView.isShown());
@@ -351,7 +321,6 @@ public final class KeyboardSwitcher {
                     // possible other states OTHER and HIDDEN have keyboardElement null, which we just ignore
                     // might need to be adjusted when functionality is extended
                     mState.setLayout(LayoutDirective.Utility.SYMBOLS_SHIFTED);
-                updateVoiceKeyboard();
             }
         }
     }
@@ -467,9 +436,7 @@ public final class KeyboardSwitcher {
         if (mBackgroundGatheringIndicator == null || mBackgroundGatheringIndicator.getVisibility() != View.VISIBLE) return;
         if (mBackgroundGatheringIndicator.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margin) {
             Keyboard kb = mKeyboardView.getKeyboard();
-            if (mVoiceKeyboardView != null && mVoiceKeyboardView.getVisibility() == View.VISIBLE)
-                margin.topMargin = 0; // the keys are gone, the indicator must not keep their height
-            else if (kb != null)
+            if (kb != null)
                 margin.topMargin = kb.mOccupiedHeight - KtxKt.dpToPx(16, mCurrentInputView.getResources());
             mBackgroundGatheringIndicator.setLayoutParams(mBackgroundGatheringIndicator.getLayoutParams());
         }
@@ -523,8 +490,6 @@ public final class KeyboardSwitcher {
             return mEmojiPalettesView;
         } else if (isShowingClipboardHistory()) {
             return mClipboardHistoryView;
-        } else if (isShowingVoiceKeyboard()) {
-            return mVoiceKeyboardView;
         }
         return mKeyboardView;
     }
@@ -603,7 +568,6 @@ public final class KeyboardSwitcher {
         mSuggestionStripView = mCurrentInputView.findViewById(R.id.suggestion_strip_view);
         mStripContainer = mCurrentInputView.findViewById(R.id.strip_container);
         mBackgroundGatheringIndicator = mCurrentInputView.findViewById(R.id.backgroundGatheringIndicator);
-        mVoiceKeyboardView = mCurrentInputView.findViewById(R.id.ustno_voice_keyboard);
 
         prefs.registerOnSharedPreferenceChangeListener(mSuggestionStripView);
         prefs.registerOnSharedPreferenceChangeListener(mClipboardHistoryView);
@@ -696,7 +660,6 @@ public final class KeyboardSwitcher {
             mEmojiPalettesView.startEmojiPalettes(mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mEmojiPalettesView.setVisibility(View.VISIBLE);
-            updateVoiceKeyboard();
         }
 
         @Override
@@ -718,7 +681,6 @@ public final class KeyboardSwitcher {
             mClipboardHistoryView.startClipboardHistory(mLatinIME.getClipboardHistoryManager(), mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mClipboardHistoryView.setVisibility(View.VISIBLE);
-            updateVoiceKeyboard();
         }
 
         @Override
@@ -802,8 +764,6 @@ public final class KeyboardSwitcher {
             Keyboard oldKeyboard = keyboardView.getKeyboard();
             Keyboard newKeyboard = mKeyboardLayoutSet.getKeyboard(keyboardElement);
             keyboardView.setKeyboard(newKeyboard);
-            // the space bar and the enter key of the voice keyboard follow language and field
-            mLatinIME.getVoiceInput().onKeyboardChanged(newKeyboard);
             mCurrentInputView.setKeyboardTopPadding(newKeyboard.mTopPadding);
             keyboardView.setKeyPreviewPopupEnabled(currentSettingsValues.mKeyPreviewPopupOn);
             keyboardView.updateShortcutKey(mRichImm.isShortcutImeReady());
