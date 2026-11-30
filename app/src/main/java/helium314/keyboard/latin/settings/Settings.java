@@ -118,6 +118,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_EMOJI_SKIN_TONE = "emoji_skin_tone";
     public static final String PREF_SPACE_HORIZONTAL_SWIPE = "horizontal_space_swipe";
     public static final String PREF_SPACE_VERTICAL_SWIPE = "vertical_space_swipe";
+    public static final String PREF_SPACE_HOLD_CURSOR = "space_hold_moves_cursor";
     public static final String PREF_DELETE_SWIPE = "delete_swipe";
     public static final String PREF_AUTOSPACE_AFTER_PUNCTUATION = "autospace_after_punctuation";
     public static final String PREF_AUTOSPACE_AFTER_SUGGESTION = "autospace_after_suggestion";
@@ -373,6 +374,12 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
         } catch (IllegalArgumentException e) {
             return KeyboardActionListener.SwipeAction.NONE;
         }
+    }
+
+    /** On by default, but not over a long press for the input method list which the user has turned on. */
+    public static boolean readSpaceHoldMovesCursor(SharedPreferences prefs) {
+        return prefs.getBoolean(PREF_SPACE_HOLD_CURSOR, Defaults.PREF_SPACE_HOLD_CURSOR
+                && !prefs.getBoolean(PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG));
     }
 
     public static boolean readFullscreenModeAllowed(final Resources res) {

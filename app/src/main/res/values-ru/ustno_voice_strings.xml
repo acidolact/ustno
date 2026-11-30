@@ -9,6 +9,7 @@
     <string name="ustno_ptt_recognizing_limit">Предел %1$d с. Распознаю…</string>
     <string name="ustno_ptt_hold">Удерживайте и говорите</string>
     <string name="ustno_ptt_use_button">Для диктовки удерживайте круглую кнопку микрофона над буквами</string>
+    <string name="ustno_ptt_use_button_voice_keyboard">Для диктовки удерживайте круглую кнопку микрофона</string>
     <string name="ustno_ptt_locked">Голосовой ввод заработает после первой разблокировки телефона</string>
     <string name="ustno_ptt_need_mic">Разрешите доступ к микрофону и удерживайте кнопку снова</string>
     <string name="ustno_ptt_need_model">Модель распознавания не готова</string>

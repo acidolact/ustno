@@ -238,6 +238,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         else -> false
     }
 
+    override fun onSpaceCursorMove(steps: Int): Boolean = onMoveCursorHorizontally(steps)
+
     override fun onEndSpaceSwipe() {
         initialSubtype = null
         subtypeSwitchCount = 0

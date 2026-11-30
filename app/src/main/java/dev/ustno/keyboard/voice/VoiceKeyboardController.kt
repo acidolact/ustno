@@ -2,8 +2,6 @@
 package dev.ustno.keyboard.voice
 
 import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -15,6 +13,7 @@ import dev.ustno.keyboard.asr.TextInsert
 import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.compat.isUserLocked
 import helium314.keyboard.event.HapticEvent
+import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivity
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -49,11 +48,14 @@ internal class VoiceKeyboardController(
     private var toolbarContainer: View? = null
     private var toolbar: View? = null
     private var deleteKeys = emptyList<KeyRepeater>()
+    private var keys: VoiceKeys? = null
+    private var shown = false
 
     /** Connects to the views of a newly created [inputView]. */
     fun attach(inputView: View) {
-        stopDeleting()
+        releaseKeys()
         deleteKeys = emptyList()
+        keys = null
         val colors = Settings.getValues().mColors
         inputView.findViewById<VoiceKeyboardView>(R.id.ustno_voice_keyboard)?.let { bindKeyboard(it, colors) }
         returnKey = inputView.findViewById<ImageButton>(R.id.ustno_voice_keyboard_key)?.also {
@@ -70,7 +72,7 @@ internal class VoiceKeyboardController(
 
     /** See [android.inputmethodservice.InputMethodService.onStartInput]. */
     fun onStartInput(info: EditorInfo, restarting: Boolean) {
-        if (!restarting) stopDeleting()
+        if (!restarting) releaseKeys()
         if (EmojiSearchActivity.decodePrivateImeOptions(info).height > 0) choice.onDetour()
         else choice.onInput(FieldKey(info.packageName, info.fieldId, info.inputType), restarting, screen())
     }
@@ -92,12 +94,23 @@ internal class VoiceKeyboardController(
     fun update(keysShown: Boolean): Boolean {
         val offered = keysShown && isOffered()
         val voice = offered && !choice.letters
-        if (!voice) stopDeleting()
+        shown = voice
+        if (voice) KeyboardSwitcher.getInstance().keyboard?.let(::onKeyboardChanged)
+        else releaseKeys()
         setReturnKeyVisible(offered && !voice)
         return voice
     }
 
-    fun stopDeleting() = deleteKeys.forEach { it.release() }
+    /** The keyboard of the letters is a new one, see [VoiceKeys.show]. */
+    fun onKeyboardChanged(keyboard: Keyboard) {
+        if (shown) keys?.show(keyboard)
+    }
+
+    /** Ends repeated deleting and a gesture on the space bar. */
+    fun releaseKeys() {
+        deleteKeys.forEach { it.release() }
+        keys?.release()
+    }
 
     private fun isOffered(): Boolean {
         val info = ime.currentInputEditorInfo ?: return false
@@ -112,7 +125,7 @@ internal class VoiceKeyboardController(
 
     private fun showLetters() {
         cancelRecording()
-        stopDeleting()
+        releaseKeys()
         choice.chooseLetters(screen())
         val switcher = KeyboardSwitcher.getInstance()
         switcher.resetKeyboardStateToAlphabet()
@@ -139,16 +152,17 @@ internal class VoiceKeyboardController(
     }
 
     private fun bindKeyboard(keyboard: VoiceKeyboardView, colors: Colors) {
-        keyboard.onGone = { stopDeleting() }
+        keyboard.onGone = { releaseKeys() }
         keyboard.findViewById<TextView>(R.id.ustno_voice_keyboard_status).setTextColor(colors.get(ColorType.KEY_TEXT))
         keyboard.findViewById<TextView>(R.id.ustno_voice_keyboard_letters).also {
-            paintAsKey(it, colors)
+            it.background = keyBackground(it, colors, ColorType.FUNCTIONAL_KEY_BACKGROUND)
             it.setTextColor(colors.get(ColorType.KEY_TEXT))
             it.setOnClickListener { key ->
                 feedback(key)
                 showLetters()
             }
         }
+        keys = VoiceKeys(ime, keyboard, colors, schedule)
         deleteKeys = listOf(
             bindDeleteKey(keyboard.findViewById(R.id.ustno_voice_keyboard_delete), colors, ::deleteBackward),
             bindDeleteKey(keyboard.findViewById(R.id.ustno_voice_keyboard_delete_forward), colors, ::deleteForward),
@@ -156,7 +170,7 @@ internal class VoiceKeyboardController(
     }
 
     private fun bindDeleteKey(key: ImageButton, colors: Colors, delete: (repeatCount: Int) -> Unit): KeyRepeater {
-        paintAsKey(key, colors)
+        key.background = keyBackground(key, colors, ColorType.FUNCTIONAL_KEY_BACKGROUND)
         colors.setColor(key, ColorType.KEY_ICON)
         val repeater = KeyRepeater(
             ime.resources.getInteger(R.integer.config_key_repeat_start_timeout).toLong(),
@@ -193,15 +207,6 @@ internal class VoiceKeyboardController(
 
     private fun feedback(view: View) = AudioAndHapticFeedbackManager.getInstance()
         .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, view, HapticEvent.KEY_PRESS)
-
-    /** The look of a functional key of the theme, pressed state included. */
-    private fun paintAsKey(view: View, colors: Colors) {
-        view.background = GradientDrawable().apply {
-            setColor(Color.WHITE) // the color filters of the theme need white
-            cornerRadius = view.resources.getDimension(R.dimen.ustno_voice_keyboard_key_corner)
-        }
-        colors.setBackground(view, ColorType.FUNCTIONAL_KEY_BACKGROUND)
-    }
 
     private fun setReturnKeyVisible(visible: Boolean) {
         val key = returnKey ?: return

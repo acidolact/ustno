@@ -16,6 +16,7 @@ import android.view.MotionEvent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import dev.ustno.keyboard.space.SpaceHold;
 import helium314.keyboard.event.HapticEvent;
 import helium314.keyboard.keyboard.internal.BatchInputArbiter;
 import helium314.keyboard.keyboard.internal.BatchInputArbiter.BatchInputArbiterListener;
@@ -173,6 +174,9 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     // Touchpad mode for cursor control
     private final TouchpadHandler mTouchpadHandler = new TouchpadHandler();
+
+    // "hold the space bar to move the cursor", idle unless that setting is on
+    private final SpaceHold mSpaceHold = new SpaceHold(sPointerStep);
 
     private final BatchInputArbiter mBatchInputArbiter;
     private final GestureStrokeDrawingPoints mGestureStrokeDrawingPoints;
@@ -706,6 +710,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     }
 
     private void onDownEventInternal(final int x, final int y, final long eventTime) {
+        endSpaceCursorMode(); // never carried over to the next press
         Key key = onDownKey(x, y, eventTime);
         // Key selection by dragging finger is allowed when 1) key selection by dragging finger is
         // enabled by configuration, 2) this pointer starts dragging from modifier key, or 3) this
@@ -739,7 +744,51 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             mStartX = x;
             mStartY = y;
             mStartTime = SystemClock.elapsedRealtime();
+            if (key != null && key.getCode() == Constants.CODE_SPACE && mKeySwipeAllowed) {
+                startSpaceHold(x, y);
+            }
         }
+    }
+
+    private void startSpaceHold(final int x, final int y) {
+        final SettingsValues sv = Settings.getValues();
+        if (!sv.mSpaceHoldMovesCursor) return;
+        mSpaceHold.down(x, y, sv.mSpaceSwipeHorizontal == KeyboardActionListener.SwipeAction.MOVE_CURSOR,
+                sv.mSpaceSwipeVertical == KeyboardActionListener.SwipeAction.MOVE_CURSOR);
+    }
+
+    // Returns true if the move needs no further handling as a swipe.
+    private boolean onSpaceHoldMove(final int x, final int y) {
+        switch (mSpaceHold.move(x, y)) {
+            case PENDING -> { return true; }
+            case CURSOR -> {
+                final int steps = mSpaceHold.cursorSteps();
+                if (steps != 0 && sListener.onSpaceCursorMove(steps)) {
+                    mSpaceHold.consume(steps);
+                }
+                return true;
+            }
+            case SWIPE -> sTimerProxy.cancelLongPressTimersOf(this);
+            default -> { }
+        }
+        return false;
+    }
+
+    // Returns true if the long press of the space bar has started the cursor mode.
+    private boolean startSpaceCursorMode(final Key key) {
+        // popup keys on the space bar stay reachable, and with a second finger down the user is typing
+        if (key.getPopupKeys() != null || getActivePointerTrackerCount() > 1 || !mSpaceHold.hold()) {
+            return false;
+        }
+        sDrawingProxy.setSpaceCursorMode(true);
+        return true;
+    }
+
+    // Returns true if this pointer was in the cursor mode of the space bar.
+    private boolean endSpaceCursorMode() {
+        if (!mSpaceHold.end()) return false;
+        sDrawingProxy.setSpaceCursorMode(false);
+        return true;
     }
 
     private void startKeySelectionByDraggingFinger(Key key) {
@@ -766,7 +815,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     private boolean isSwiper(final int code) {
         final SettingsValues sv = Settings.getValues();
         return switch (code) {
-            case Constants.CODE_SPACE -> sv.mSpaceSwipeHorizontal != KeyboardActionListener.SwipeAction.NONE
+            case Constants.CODE_SPACE -> sv.mSpaceHoldMovesCursor
+                    || sv.mSpaceSwipeHorizontal != KeyboardActionListener.SwipeAction.NONE
                     || sv.mSpaceSwipeVertical != KeyboardActionListener.SwipeAction.NONE;
             case KeyCode.DELETE -> sv.mDeleteSwipeEnabled;
             default -> false;
@@ -940,12 +990,18 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     private void onKeySwipe(final int code, final int x, final int y, final long eventTime) {
         final SettingsValues sv = Settings.getValues();
+        if (code == Constants.CODE_SPACE && onSpaceHoldMove(x, y)) return;
+        // a long swipe for the language is meant that way, also right after typing
+        final boolean languageSwipe = code == Constants.CODE_SPACE
+                && sv.mSpaceSwipeHorizontal == KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE
+                && mSpaceHold.isLongSidewaysSwipe(x - mStartX, y - mStartY, sv.mLanguageSwipeDistance);
         final int fastTypingTimeout = 2 * sv.mKeyLongpressTimeout / 3;
         // we don't want keyswipes to start immediately if the user is fast-typing,
         // see https://github.com/openboard-team/openboard/issues/411
         // delete swipe is excluded because it already has a distance threshold,
         // see https://github.com/openboard-team/openboard/pull/566
-        if (code != KeyCode.DELETE && SystemClock.elapsedRealtime() < mStartTime + fastTypingTimeout && sTypingTimeRecorder.isInFastTyping(eventTime))
+        if (code != KeyCode.DELETE && !languageSwipe && SystemClock.elapsedRealtime() < mStartTime + fastTypingTimeout
+                && sTypingTimeRecorder.isInFastTyping(eventTime))
             return;
         if (code == Constants.CODE_SPACE) {
             int dX = x - mStartX;
@@ -1106,6 +1162,9 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             // Touchpad mode
             mTouchpadHandler.disableTouchpadMode();
 
+            // letting go after moving the cursor, or after holding without moving, types nothing
+            if (endSpaceCursorMode()) return;
+
             if (mInHorizontalSwipe || mInVerticalSwipe) {
                 mInHorizontalSwipe = false;
                 mInVerticalSwipe = false;
@@ -1161,6 +1220,9 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             return;
         }
         final int code = key.getCode();
+        if (code == Constants.CODE_SPACE && startSpaceCursorMode(key)) {
+            return;
+        }
         sListener.onLongPressKey(code);
         if (key.hasNoPanelAutoPopupKey()) {
             cancelKeyTracking();
@@ -1223,6 +1285,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         setReleasedKeyGraphics(mCurrentKey, true);
         resetKeySelectionByDraggingFinger();
         dismissPopupKeysPanel();
+        endSpaceCursorMode();
     }
 
     private boolean isMajorEnoughMoveToBeOnNewKey(final int x, final int y, final long eventTime,
@@ -1292,6 +1355,9 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     private int getLongPressTimeout(int code) {
         int longpressTimeout = Settings.getValues().mKeyLongpressTimeout;
+        if (code == Constants.CODE_SPACE && Settings.getValues().mSpaceHoldMovesCursor) {
+            return longpressTimeout;
+        }
         return switch (code) {
             case Constants.CODE_SPACE, KeyCode.SHIFT, KeyCode.SYMBOL_ALPHA
                 // We use slightly longer timeout for space, shift-lock, and the numpad long-press.

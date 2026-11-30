@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Setting of the space bar. Translated to Russian only. -->
+    <string name="ustno_space_hold_cursor">Hold the space bar to move the cursor</string>
+    <string name="ustno_space_hold_cursor_summary">Hold it, then slide left or right. Replaces the long press for the input method menu</string>
+</resources>

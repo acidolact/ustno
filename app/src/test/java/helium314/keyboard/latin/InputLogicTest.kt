@@ -15,6 +15,7 @@ import helium314.keyboard.ShadowInputMethodService.Companion.selectionEnd
 import helium314.keyboard.ShadowInputMethodService.Companion.selectionStart
 import helium314.keyboard.ShadowLocaleManagerCompat
 import helium314.keyboard.event.Event
+import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.MainKeyboardView
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -703,6 +704,9 @@ class InputLogicTest {
     }
 
     @Test fun moveCursorHorizontally() {
+        latinIME.prefs().edit {
+            putString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, KeyboardActionListener.SwipeAction.MOVE_CURSOR.name)
+        }
         chainInput("hello")
         assertEquals(5, cursor)
         latinIME.mKeyboardActionListener.onHorizontalSpaceSwipe(-2)
@@ -717,6 +721,16 @@ class InputLogicTest {
         assertEquals(5, cursor)
         latinIME.mKeyboardActionListener.onHorizontalSpaceSwipe(1)
         assertEquals(5, cursor)
+    }
+
+    // holding the space bar moves the cursor, whatever a swipe is set to do
+    @Test fun moveCursorFromHeldSpace() {
+        chainInput("hello")
+        latinIME.mKeyboardActionListener.onSpaceCursorMove(-2)
+        assertEquals(3, cursor)
+        latinIME.mKeyboardActionListener.onSpaceCursorMove(1)
+        assertEquals(4, cursor)
+        assertEquals("hello", text)
     }
 
     // ------- helper functions ---------

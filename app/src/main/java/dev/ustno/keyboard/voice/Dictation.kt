@@ -58,6 +58,12 @@ interface DictationEnvironment {
     fun show(state: DictationState)
 
     fun showLevel(level: Float)
+
+    /** A recorded phrase goes to recognition. The microphone has stopped recording. */
+    fun signalEnd()
+
+    /** Drops what is left of [signalEnd]: nothing must disturb the next recording or outlive the keyboard. */
+    fun cancelEndSignal()
 }
 
 /**
@@ -98,12 +104,14 @@ class Dictation(private val env: DictationEnvironment) {
     fun press() {
         phrase?.let {
             if (!it.released) return
-            finish(it, limitReached = false) // pressed again while the tail of the last phrase was recorded
+            // pressed again while the tail of the last phrase was recorded: no signal, the next one records
+            finish(it, limitReached = false, signal = false)
         }
         val field = env.currentField() ?: return
         val blocker = env.blocker()
         if (blocker != null) return refuse(blocker)
         clearNotice()
+        env.cancelEndSignal()
         val started = Phrase(field, env.now())
         phrase = started
         record(started)
@@ -144,6 +152,7 @@ class Dictation(private val env: DictationEnvironment) {
     /** Stops recording and drops everything not inserted yet. Safe to call at any time. */
     fun close() {
         generation++
+        env.cancelEndSignal()
         discard()
         recognizing = 0
         limitRecognizing = false
@@ -187,10 +196,11 @@ class Dictation(private val env: DictationEnvironment) {
         showNotice(Notice.NEED_MODEL)
     }
 
-    private fun finish(current: Phrase, limitReached: Boolean) {
+    private fun finish(current: Phrase, limitReached: Boolean, signal: Boolean = true) {
         stop(current)
         phrase = null
         val samples = current.audio.take() ?: return showNotice(Notice.NOTHING_HEARD)
+        if (signal) env.signalEnd()
         recognizing++
         if (limitReached) limitRecognizing = true
         val id = generation
