@@ -798,8 +798,12 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
-        mVoiceInput.close(); // dictated text must not end up in another field
+        mVoiceInput.onStartInput(editorInfo, restarting);
         mHandler.onStartInput(editorInfo, restarting);
+    }
+
+    public VoiceInput getVoiceInput() {
+        return mVoiceInput;
     }
 
     @Override
@@ -1021,6 +1025,8 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureInputEnabled,
                 currentSettingsValues.mGestureTrailEnabled,
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
+
+        mVoiceInput.onStartInputView();
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }

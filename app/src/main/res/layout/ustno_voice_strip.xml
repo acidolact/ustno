@@ -2,7 +2,8 @@
 <!--
     SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- Push-to-talk button and its status line, included into the suggestion strip (a RelativeLayout). -->
+<!-- Push-to-talk button, its status line and the key back to the voice keyboard, included into the
+     suggestion strip (a RelativeLayout). -->
 <merge
     xmlns:android="http://schemas.android.com/apk/res/android">
     <dev.ustno.keyboard.voice.PushToTalkButton
@@ -13,6 +14,20 @@
         android:clickable="true"
         android:focusable="true"
         android:contentDescription="@string/ustno_ptt_button"
+        android:soundEffectsEnabled="false"
+        android:visibility="gone" />
+    <!-- shown where the letters were chosen over the voice keyboard -->
+    <ImageButton
+        android:id="@+id/ustno_voice_keyboard_key"
+        android:layout_width="@dimen/ustno_voice_keyboard_return_width"
+        android:layout_height="match_parent"
+        android:layout_toStartOf="@+id/ustno_voice_button"
+        android:layout_alignWithParentIfMissing="true"
+        android:background="@null"
+        android:padding="0dp"
+        android:scaleType="center"
+        android:src="@drawable/ustno_ic_voice_keyboard"
+        android:contentDescription="@string/ustno_voice_keyboard_return"
         android:soundEffectsEnabled="false"
         android:visibility="gone" />
     <!-- covers the rest of the strip while there is something to tell; clickable so touches stop here -->
