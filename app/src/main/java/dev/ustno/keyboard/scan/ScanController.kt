@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import dev.ustno.keyboard.asr.TextInsert
 import dev.ustno.keyboard.hide.HideHandleView
-import dev.ustno.keyboard.scan.ocr.OcrEngine
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
@@ -33,7 +32,7 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
     private var inputView: View? = null
     private var view: ScanView? = null
     private var session: CameraSession? = null
-    private var engine: OcrEngine? = null
+    private var ocr: SerialOcr? = null
     private var scope: CoroutineScope? = null
     private val selection = ScanSelection()
 
@@ -108,6 +107,10 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
             toast(ime.getString(R.string.ustno_scan_sensitive))
             return
         }
+        if (!ScanOcr.isAvailable(ime)) {
+            toast(ime.getString(R.string.ustno_scan_ocr_unavailable))
+            return
+        }
         place(scan)
         scan.reset()
         selection.clear()
@@ -137,8 +140,8 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
         session = null
         scope?.cancel()
         scope = null
-        engine?.close()
-        engine = null
+        ocr?.close()
+        ocr = null
         dropFrozen()
         selection.clear()
         recognizing = false
@@ -181,7 +184,12 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
     private fun startCamera() {
         val scan = view ?: return
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        engine = ScanOcr.create(ime)
+        ocr = ScanOcr.create(ime)?.let { SerialOcr(it) }
+        if (ocr == null) {
+            toast(ime.getString(R.string.ustno_scan_ocr_unavailable))
+            close()
+            return
+        }
         session = CameraSession(
             context = ime,
             wantsFrame = { live && !busy && SystemClock.uptimeMillis() - lastFrameAt >= LIVE_INTERVAL_MS },
@@ -251,8 +259,8 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
     /** Recognizes [bitmap]: a frozen picture stays with the screen, a live frame is recycled afterwards. */
     private fun recognize(bitmap: Bitmap, forFrozen: Boolean) {
         val launcher = scope
-        val ocr = engine
-        if (launcher == null || ocr == null || !isOpen) {
+        val serial = ocr
+        if (launcher == null || serial == null || !isOpen) {
             if (!forFrozen) {
                 bitmap.recycle()
                 busy = false
@@ -267,14 +275,18 @@ class ScanController(private val ime: LatinIME, private val inputLogic: InputLog
         }
         launcher.launch {
             try {
-                val found = ocr.recognize(bitmap)
+                // the shutter picture has priority: it waits for the frame being read, live frames give way to it
+                val found = if (forFrozen) serial.recognizeStill(bitmap) else serial.recognizeLive(bitmap)
                 val wanted = if (forFrozen) frozenBitmap === bitmap else frozenBitmap == null
-                if (isOpen && wanted) {
-                    selection.update(found)
+                if (found != null && isOpen && wanted) {
+                    val changed = selection.update(found)
+                    val sizeChanged = frameWidth != width || frameHeight != height
                     frameWidth = width
                     frameHeight = height
+                    val recovered = failed
                     failed = false
-                    render()
+                    // a live result that matches what is on the screen is not drawn again
+                    if (forFrozen || changed || sizeChanged || recovered) render()
                 }
             } catch (e: CancellationException) {
                 throw e

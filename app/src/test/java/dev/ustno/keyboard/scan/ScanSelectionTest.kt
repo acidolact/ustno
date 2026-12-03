@@ -96,4 +96,43 @@ class ScanSelectionTest {
         assertEquals(emptyList<OcrBlock>(), selection.blocks)
         assertEquals(0, selection.count)
     }
+
+    @Test
+    fun anUnchangedLiveResultChangesNothing() {
+        val selection = ScanSelection()
+        assertTrue(selection.update(listOf(block("one", 0), block("two", 40))))
+        selection.toggle(1)
+        // the same text, the boxes moved by a pixel or two: the old boxes stay, the pick stays, no redraw
+        val shaken = listOf(block("one", 1, left = 2), block("two", 41, left = 1))
+        assertFalse(selection.update(shaken))
+        assertEquals(listOf(block("one", 0), block("two", 40)), selection.blocks)
+        assertTrue(selection.isPicked(1))
+        assertEquals(1, selection.count)
+    }
+
+    @Test
+    fun aBoxThatMovedFarIsTakenNewButKeepsItsPickByText() {
+        val selection = ScanSelection()
+        selection.update(listOf(block("one", 0)))
+        selection.toggle(0)
+        assertTrue(selection.update(listOf(block("one", 30))))
+        assertEquals(30, selection.blocks[0].top)
+        assertTrue(selection.isPicked(0))
+    }
+
+    @Test
+    fun aNewBlockIsAChange() {
+        val selection = ScanSelection()
+        selection.update(listOf(block("one", 0)))
+        assertTrue(selection.update(listOf(block("one", 0), block("two", 40))))
+        assertEquals(2, selection.blocks.size)
+    }
+
+    @Test
+    fun pickedTextFollowsReadingOrderOfRowsAndSpacesAreSingle() {
+        val selection = ScanSelection()
+        selection.update(listOf(block("right", 4, left = 200), block("left\nline", 8), block("below", 60)))
+        selection.pickAll()
+        assertEquals("left line right below", selection.pickedText())
+    }
 }

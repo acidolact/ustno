@@ -26,5 +26,6 @@
     <string name="ustno_scan_perm_allow">Разрешить камеру</string>
     <string name="ustno_scan_perm_note">Можно отказаться: клавиатура продолжит работать как раньше.</string>
     <string name="ustno_scan_camera_error">Камера недоступна</string>
+    <string name="ustno_scan_ocr_unavailable">Распознавание текста недоступно на этом телефоне</string>
     <string name="ustno_scan_sensitive">В полях пароля сканирование выключено</string>
 </resources>

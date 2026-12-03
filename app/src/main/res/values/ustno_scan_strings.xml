@@ -31,5 +31,6 @@
     <string name="ustno_scan_perm_allow">Allow the camera</string>
     <string name="ustno_scan_perm_note">You can decline: the keyboard keeps working as before.</string>
     <string name="ustno_scan_camera_error">The camera is not available</string>
+    <string name="ustno_scan_ocr_unavailable">Text recognition is not available on this phone</string>
     <string name="ustno_scan_sensitive">Scanning is off in password fields</string>
 </resources>

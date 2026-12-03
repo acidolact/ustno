@@ -2,12 +2,16 @@
 package dev.ustno.keyboard.scan
 
 import android.content.Context
-import dev.ustno.keyboard.scan.ocr.FakeOcrEngine
 import dev.ustno.keyboard.scan.ocr.OcrEngine
+import dev.ustno.keyboard.scan.ocr.OcrSupport
+import dev.ustno.keyboard.scan.ocr.OnnxOcrEngine
 
 /** Where the scan screen gets its text recognition from. */
 internal object ScanOcr {
-    /** A new engine, to be closed by the caller. Still the stand-in: the real engine is connected in a later task. */
-    @Suppress("UNUSED_PARAMETER")
-    fun create(context: Context): OcrEngine = FakeOcrEngine()
+    /** Whether this phone and this build can recognize text (supported processor, model files inside the app). */
+    fun isAvailable(context: Context): Boolean = OcrSupport.isSupported() && OcrSupport.isReady(context)
+
+    /** A new real engine, to be closed by the caller; null when the recognition is not available. */
+    fun create(context: Context): OcrEngine? =
+        if (isAvailable(context)) OnnxOcrEngine(context.applicationContext) else null
 }
