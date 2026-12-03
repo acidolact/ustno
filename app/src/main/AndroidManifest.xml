@@ -18,6 +18,10 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- voice input; the audio is recognized on the device -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- scanning text: asked for at the first tap of the scan key; the picture is recognized on the device -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <application android:label="@string/english_ime_name"
             android:name="helium314.keyboard.latin.App"
@@ -97,6 +101,11 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 
         <!-- asks for microphone access on behalf of the keyboard, which cannot show the request itself -->
         <activity android:name="dev.ustno.keyboard.mic.MicPermissionActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
+
+        <!-- asks for camera access on behalf of the keyboard, which cannot show the request itself -->
+        <activity android:name="dev.ustno.keyboard.scan.CameraPermissionActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" />
 

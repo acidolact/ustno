@@ -121,7 +121,7 @@ android {
         applicationId = "dev.ustno.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
+        versionCode = 4202
         versionName = "4.2"
         ndk {
             abiFilters.clear()
@@ -274,6 +274,11 @@ dependencies {
 
     // text scanning: same onnxruntime version as inside sherpa-onnx (1.28), so either libonnxruntime.so can be used
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
+    // camera for scanning text (1.4.x is the last line which supports minSdk 21)
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
 
     // test
     androidTestImplementation("androidx.test:runner:1.7.0")

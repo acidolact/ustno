@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="oval"><solid android:color="#7FB2FF" /></shape>
+    </item>
+    <item>
+        <shape android:shape="oval"><solid android:color="#8C000000" /></shape>
+    </item>
+</selector>
