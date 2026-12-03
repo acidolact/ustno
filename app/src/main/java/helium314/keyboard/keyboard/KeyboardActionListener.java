@@ -118,6 +118,8 @@ public interface KeyboardActionListener {
     boolean onHorizontalSpaceSwipe(int steps);
     boolean onVerticalSpaceSwipe(int steps);
     void onEndSpaceSwipe();
+    /** The space bar is held and the finger moves: move the cursor, whatever the swipe settings are. */
+    boolean onSpaceCursorMove(int steps);
     void toggleLayout(LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode);
     void onLongPressAlphaSymbolForNumpad();
 
@@ -169,6 +171,10 @@ public interface KeyboardActionListener {
         }
         @Override
         public boolean onVerticalSpaceSwipe(int steps) {
+            return false;
+        }
+        @Override
+        public boolean onSpaceCursorMove(int steps) {
             return false;
         }
         @Override

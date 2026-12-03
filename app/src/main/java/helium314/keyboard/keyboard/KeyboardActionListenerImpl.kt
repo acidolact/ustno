@@ -124,6 +124,10 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
                 }
                 return
             }
+            KeyCode.SCAN -> {
+                latinIME.openScan()
+                return
+            }
             KeyCode.BACKGROUND_GATHERING_TEMP_OFF -> {
                 GestureDataGatheringSettings.tempDisableBackgroundGathering(latinIME.prefs())
                 BackgroundGatheringCache.clear()
@@ -237,6 +241,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         }
         else -> false
     }
+
+    override fun onSpaceCursorMove(steps: Int): Boolean = onMoveCursorHorizontally(steps)
 
     override fun onEndSpaceSwipe() {
         initialSubtype = null

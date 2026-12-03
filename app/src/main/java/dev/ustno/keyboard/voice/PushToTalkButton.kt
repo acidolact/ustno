@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.ustno.keyboard.voice
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.os.Build
+import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -15,7 +20,7 @@ import helium314.keyboard.latin.common.Colors
 
 /**
  * The round microphone button at the end of the suggestion strip. Filled with the accent color of the
- * theme; red while recording, with a ring that follows the voice.
+ * theme; red while recording, with a pulsing glow and a ring that follows the voice.
  */
 class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     /**
@@ -29,6 +34,7 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
             if (field == value) return
             field = value
             level = 0f
+            updateGlow()
             invalidate()
         }
 
@@ -41,6 +47,18 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
     private var accent = Color.GRAY
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val icon = ContextCompat.getDrawable(context, R.drawable.sym_keyboard_voice_rounded)?.mutate()
+
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    // what the shader of the glow was made for
+    private var glowReach = 0f
+    private var glowEdge = 0f
+
+    /** Runs only while the glow pulses. */
+    private var glowAnimator: ValueAnimator? = null
+
+    /** 0 to 1: how far the glow is out. */
+    private var glowPhase = 1f
 
     fun setColors(colors: Colors) {
         accent = ColorUtils.setAlphaComponent(colors.get(ColorType.ACTION_KEY_BACKGROUND), 255)
@@ -55,6 +73,7 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         val radius = outer * (if (recording) 0.78f else 0.9f)
         val fill = if (recording) RECORDING_COLOR else accent
         if (recording) {
+            drawGlow(canvas, x, y, outer, radius)
             paint.color = ColorUtils.setAlphaComponent(fill, 90)
             val loudness = (level * 3f).coerceIn(0f, 1f)
             canvas.drawCircle(x, y, radius + (outer - radius) * (0.3f + 0.7f * loudness), paint)
@@ -70,22 +89,95 @@ class PushToTalkButton(context: Context, attrs: AttributeSet?) : View(context, a
         }
     }
 
+    /**
+     * A soft light around the circle which stays inside the view. There is little room above and below on
+     * the strip, so it spreads to the sides.
+     */
+    private fun drawGlow(canvas: Canvas, x: Float, y: Float, reach: Float, radius: Float) {
+        if (reach <= 0f) return
+        val edge = (radius / reach).coerceIn(0f, 0.9f)
+        if (reach != glowReach || edge != glowEdge) {
+            glowReach = reach
+            glowEdge = edge
+            val inner = ColorUtils.setAlphaComponent(RECORDING_COLOR, 190)
+            glowPaint.shader = RadialGradient(
+                0f, 0f, reach,
+                intArrayOf(inner, inner, ColorUtils.setAlphaComponent(RECORDING_COLOR, 0)),
+                floatArrayOf(0f, edge, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        val extent = (radius + (reach - radius) * (0.45f + 0.55f * glowPhase)) / reach
+        val stretch = minOf(width / 2f, reach * SIDE_REACH) / reach
+        glowPaint.alpha = (255 * (0.55f + 0.45f * glowPhase)).toInt()
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(extent * stretch.coerceAtLeast(1f), extent)
+        canvas.drawCircle(0f, 0f, reach, glowPaint)
+        canvas.restore()
+    }
+
+    /** Starts or stops the pulsing, depending on whether there is a recording and anybody to see it. */
+    private fun updateGlow(onScreen: Boolean? = null) {
+        // also keeps calls from the constructor of View away from fields which are not there yet
+        if (!recording && glowAnimator == null) return
+        val seen = onScreen ?: (isAttachedToWindow && windowVisibility == VISIBLE && isShown)
+        if (GlowMode.of(recording, seen, animationsEnabled()) == GlowMode.PULSING) {
+            if (glowAnimator == null) glowAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = RecordingPulse.INTERVAL_MS / 2 // out and back once per haptic pulse
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                addUpdateListener {
+                    glowPhase = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        } else {
+            glowAnimator?.cancel()
+            glowAnimator = null
+            glowPhase = 1f
+        }
+    }
+
+    private fun animationsEnabled(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ValueAnimator.areAnimatorsEnabled()
+        else Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateGlow()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateGlow()
+    }
+
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
         if (visibility != VISIBLE) onGone?.invoke()
+        updateGlow(onScreen = visibility == VISIBLE && isShown)
     }
 
     override fun onScreenStateChanged(screenState: Int) {
         super.onScreenStateChanged(screenState)
-        if (screenState == SCREEN_STATE_OFF) onGone?.invoke()
+        if (screenState == SCREEN_STATE_OFF) {
+            onGone?.invoke()
+            updateGlow(onScreen = false)
+        }
     }
 
     override fun onDetachedFromWindow() {
         onGone?.invoke()
+        updateGlow(onScreen = false)
         super.onDetachedFromWindow()
     }
 
     private companion object {
         val RECORDING_COLOR = 0xFFE53935.toInt()
+
+        /** How much wider than high the glow may get. */
+        const val SIDE_REACH = 1.4f
     }
 }

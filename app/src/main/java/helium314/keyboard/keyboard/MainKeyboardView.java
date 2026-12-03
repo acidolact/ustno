@@ -17,6 +17,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Paint.Align;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.ContextThemeWrapper;
@@ -27,7 +28,9 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 
+import dev.ustno.keyboard.space.SpaceHaptics;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.accessibility.MainKeyboardAccessibilityDelegate;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -75,6 +78,10 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
     /* Space key and its icon and background. */
     private Key mSpaceKey;
+    // highlight of the space bar while holding it moves the cursor
+    private boolean mSpaceCursorMode;
+    private final Paint mSpaceCursorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mSpaceCursorRect = new RectF();
     // Stuff to draw language name on spacebar.
     private final int mLanguageOnSpacebarFinalAlpha;
     private final ObjectAnimator mLanguageOnSpacebarFadeoutAnimator;
@@ -612,6 +619,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
     public void cancelAllOngoingEvents() {
         mTimerHandler.cancelAllMessages();
+        setSpaceCursorMode(false);
         PointerTracker.setReleasedKeyGraphicsToAllKeys();
         mGestureFloatingTextDrawingPreview.dismissGestureFloatingPreviewText();
         mSlidingKeyInputDrawingPreview.dismissSlidingKeyInputPreview();
@@ -702,8 +710,32 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     }
 
     @Override
+    public void setSpaceCursorMode(final boolean active) {
+        if (mSpaceCursorMode == active) {
+            return;
+        }
+        mSpaceCursorMode = active;
+        if (active) {
+            SpaceHaptics.cursorMode(this);
+        }
+        invalidateAllKeys(); // split layouts have more than one space bar
+    }
+
+    // between the background of the key and what is written on it
+    private void drawSpaceCursorHighlight(@NonNull final Key key, @NonNull final Canvas canvas) {
+        final int accent = Settings.getValues().mColors.get(ColorType.ACTION_KEY_BACKGROUND);
+        mSpaceCursorPaint.setColor(ColorUtils.setAlphaComponent(accent, 128));
+        mSpaceCursorRect.set(0, 0, key.getDrawWidth(), key.getHeight());
+        final float radius = key.getHeight() * 0.15f;
+        canvas.drawRoundRect(mSpaceCursorRect, radius, radius, mSpaceCursorPaint);
+    }
+
+    @Override
     protected void onDrawKeyTopVisuals(@NonNull final Key key, @NonNull final Canvas canvas,
             @NonNull final Paint paint, @NonNull final KeyDrawParams params) {
+        if (mSpaceCursorMode && key.getCode() == Constants.CODE_SPACE) {
+            drawSpaceCursorHighlight(key, canvas);
+        }
         if (key.altCodeWhileTyping() && key.isEnabled()) {
             params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE;
         }

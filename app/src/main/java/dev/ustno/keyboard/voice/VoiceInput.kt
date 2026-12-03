@@ -34,6 +34,9 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
     private var button: PushToTalkButton? = null
     private var status: TextView? = null
 
+    /** The button held last, it gives the touch feedback while recording. */
+    private var heldButton: View? = null
+
     private val environment: DictationEnvironment = object : DictationEnvironment {
         override fun currentField(): FieldId? {
             val info = ime.currentInputEditorInfo ?: return null
@@ -87,17 +90,31 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
         override fun showLevel(level: Float) {
             button?.level = level
         }
+
+        override fun signalEnd() {
+            endSignal.start()
+        }
+
+        override fun cancelEndSignal() {
+            endSignal.cancel()
+        }
     }
 
     private val dictation = Dictation(environment)
+
+    private val pulse = RecordingPulse(environment::schedule) { heldButton?.let { VoiceHaptics.pulse(it) } }
+
+    private val endSignal = EndSignal(environment::schedule) { heldButton?.let { VoiceHaptics.end(it) } }
 
     private val holdListener = HoldToTalkListener(
         onPress = dictation::press,
         onRelease = dictation::release,
         onCancel = dictation::cancelPress,
         feedback = {
+            heldButton = it
+            VoiceHaptics.press(it)
             AudioAndHapticFeedbackManager.getInstance()
-                .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, it, HapticEvent.KEY_PRESS)
+                .performAudioFeedback(KeyCode.NOT_SPECIFIED, HapticEvent.KEY_PRESS)
         },
     )
 
@@ -106,6 +123,7 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
         close()
         button = null
         status = null
+        heldButton = null
         val strip = inputView.findViewById<View>(R.id.suggestion_strip_view) ?: return
         val colors = Settings.getValues().mColors
         button = strip.findViewById<PushToTalkButton>(R.id.ustno_voice_button)?.also {
@@ -132,6 +150,7 @@ class VoiceInput(private val ime: LatinIME, private val inputLogic: InputLogic) 
     fun close() = dictation.close()
 
     private fun render(state: DictationState) {
+        pulse.update(state == DictationState.Recording)
         val mic = button ?: return
         mic.recording = state == DictationState.Recording
         // the screen turning off would end a long phrase

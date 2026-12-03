@@ -61,6 +61,7 @@ fun AdvancedSettingsScreen(
     val items = listOf(
         Settings.PREF_ALWAYS_INCOGNITO_MODE,
         Settings.PREF_KEY_LONGPRESS_TIMEOUT,
+        Settings.PREF_SPACE_HOLD_CURSOR,
         Settings.PREF_SPACE_HORIZONTAL_SWIPE,
         Settings.PREF_SPACE_VERTICAL_SWIPE,
         if (Settings.readHorizontalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE
@@ -114,6 +115,15 @@ fun createAdvancedSettings(context: Context) = listOf(
             description = { stringResource(R.string.abbreviation_unit_milliseconds, it.toString()) }
         )
     },
+    Setting(context, Settings.PREF_SPACE_HOLD_CURSOR,
+        R.string.ustno_space_hold_cursor, R.string.ustno_space_hold_cursor_summary)
+    {
+        val prefs = LocalContext.current.prefs()
+        SwitchPreference(it, Settings.readSpaceHoldMovesCursor(prefs)) { on ->
+            // the long press of the space bar can only do one thing
+            if (on) prefs.edit { putBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, false) }
+        }
+    },
     Setting(context, Settings.PREF_SPACE_HORIZONTAL_SWIPE, R.string.show_horizontal_space_swipe) {
         val items = listOf(
             stringResource(R.string.space_swipe_move_cursor_entry) to KeyboardActionListener.SwipeAction.MOVE_CURSOR.name,
@@ -164,7 +174,11 @@ fun createAdvancedSettings(context: Context) = listOf(
         R.string.prefs_long_press_keyboard_to_change_lang,
         R.string.prefs_long_press_keyboard_to_change_lang_summary)
     {
-        SwitchPreference(it, Defaults.PREF_SPACE_TO_CHANGE_LANG)
+        val prefs = LocalContext.current.prefs()
+        SwitchPreference(it, Defaults.PREF_SPACE_TO_CHANGE_LANG) {
+            // off with this one, and not back on by itself: the switch above shows what is stored
+            prefs.edit { putBoolean(Settings.PREF_SPACE_HOLD_CURSOR, false) }
+        }
     },
     Setting(context, Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD, R.string.prefs_long_press_symbol_for_numpad) {
         SwitchPreference(it, Defaults.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD)

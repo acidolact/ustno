@@ -36,7 +36,8 @@ object FloatingKeyboardUtils {
                 ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
             windowFrame.bottom -= navBarBottom
         }
-        extraHeight = getSuggestionStripHeight(view.resources) + getFloatingHandleHeight(view.resources)
+        extraHeight = getSuggestionStripHeight(view.resources) + getFloatingHandleHeight(view.resources) +
+            view.resources.getDimension(R.dimen.ustno_hide_handle_height)
         val (x, y) = readPosition(
             view.context,
             windowFrame.right - windowFrame.left - Settings.getValues().mFloatingWidth,

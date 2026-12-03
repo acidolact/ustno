@@ -34,6 +34,8 @@ import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import android.view.inputmethod.InputMethodSubtype;
 
+import dev.ustno.keyboard.hide.HideHandleView;
+import dev.ustno.keyboard.scan.ScanController;
 import dev.ustno.keyboard.voice.VoiceInput;
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -139,6 +141,7 @@ public class LatinIME extends InputMethodService implements
     private final DictionaryFacilitator mOriginalDictionaryFacilitator = mDictionaryFacilitator;
     final InputLogic mInputLogic = new InputLogic(this, this, mDictionaryFacilitator);
     private final VoiceInput mVoiceInput = new VoiceInput(this, mInputLogic);
+    private final ScanController mScan = new ScanController(this, mInputLogic);
 
     // TODO: Move these {@link View}s to {@link KeyboardSwitcher}.
     private View mInputView;
@@ -708,6 +711,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onDestroy() {
         mVoiceInput.close();
+        mScan.close();
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -774,12 +778,15 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void setInputView(final View view) {
         mVoiceInput.close();
+        mScan.close();
         super.setInputView(view);
         mInputView = view;
         mInsetsUpdater = ViewOutlineProviderUtilsKt.setInsetsOutlineProvider(view);
         KtxKt.updateSoftInputWindowLayoutParameters(this, mInputView);
         updateSuggestionStripView(view);
         mVoiceInput.attach(view);
+        mScan.attach(view);
+        HideHandleView.attach(view, () -> requestHideSelf(0));
     }
 
     public void updateSuggestionStripView(View view) {
@@ -799,6 +806,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
         mVoiceInput.close(); // dictated text must not end up in another field
+        mScan.close();
         mHandler.onStartInput(editorInfo, restarting);
     }
 
@@ -806,11 +814,13 @@ public class LatinIME extends InputMethodService implements
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInputView(editorInfo, restarting);
         mStatsUtilsManager.onStartInputView();
+        mScan.onStartInputView();
     }
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
         mVoiceInput.close();
+        mScan.close();
         StatsUtils.onFinishInputView();
         mHandler.onFinishInputView(finishingInput);
         mStatsUtilsManager.onFinishInputView();
@@ -821,6 +831,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onFinishInput() {
         mVoiceInput.close();
+        mScan.close();
         mHandler.onFinishInput();
         BackgroundGatheringCache.saveOrClear(this);
     }
@@ -1039,6 +1050,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onWindowHidden() {
         mVoiceInput.close();
+        mScan.close();
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1225,9 +1237,12 @@ public class LatinIME extends InputMethodService implements
             return;
         }
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
-        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight;
+        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight
+                - HideHandleView.shownHeight(mInputView);
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
+        if (mScan.coversWholeWindow())
+            visibleTopY = 0; // the camera takes the whole screen and all of it takes touches
 
         if (hasSuggestionStripView()) {
             mSuggestionStripView.setMoreSuggestionsHeight(visibleTopY);
@@ -1446,6 +1461,11 @@ public class LatinIME extends InputMethodService implements
                         mKeyboardSwitcher.getCurrentKeyboardScript(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+    }
+
+    /** The scan key was pressed. */
+    public void openScan() {
+        mScan.open();
     }
 
     public void onTextInput(@Nullable String rawText) {

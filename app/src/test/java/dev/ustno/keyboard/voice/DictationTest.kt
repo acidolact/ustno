@@ -29,6 +29,10 @@ class DictationTest {
         val timers = mutableListOf<Timer>()
         val inserted = mutableListOf<String>()
 
+        /** One entry per end signal: whether the recording had stopped by then. */
+        val signals = mutableListOf<Boolean>()
+        var signalCancels = 0
+
         override fun currentField() = field
         override fun blocker() = blocked
         override fun requestMicPermission() {
@@ -69,6 +73,14 @@ class DictationTest {
 
         override fun showLevel(level: Float) {
             this.level = level
+        }
+
+        override fun signalEnd() {
+            signals.add(recordings.last().stopped)
+        }
+
+        override fun cancelEndSignal() {
+            signalCancels++
         }
 
         fun runPosted() {
@@ -384,6 +396,69 @@ class DictationTest {
         assertState(DictationState.Recording)
         env.fire(Dictation.NOTICE_MS)
         assertState(DictationState.Recording)
+    }
+
+    @Test
+    fun theEndIsSignalledOnceTheMicrophoneHasStopped() {
+        hold()
+        dictation.release()
+        assertTrue(env.signals.isEmpty()) // the tail is still being recorded
+        env.fire(Dictation.TAIL_MS)
+        assertEquals(listOf(true), env.signals)
+        env.recognitions.single().result("раз")
+        assertEquals(1, env.signals.size)
+    }
+
+    @Test
+    fun theLengthLimitIsSignalledOnce() {
+        hold(frames = ModelCatalog.SAMPLE_RATE * ModelCatalog.MAX_SECONDS / FRAME + 1)
+        assertEquals(listOf(true), env.signals)
+        dictation.release()
+        assertEquals(1, env.signals.size)
+    }
+
+    @Test
+    fun noSignalForAShortPressOrACancelledOne() {
+        hold(millis = Dictation.MIN_HOLD_MS - 1)
+        dictation.release()
+        hold()
+        dictation.cancelPress()
+        assertTrue(env.signals.isEmpty())
+    }
+
+    @Test
+    fun noSignalWhenNothingGoesToRecognition() {
+        dictation.press()
+        env.fire(Dictation.TIMEOUT_MS) // no audio at all
+        hold()
+        env.recordings.last().error()
+        env.runPosted()
+        hold()
+        env.preparations.last().invoke(false)
+        assertTrue(env.signals.isEmpty())
+    }
+
+    @Test
+    fun closingGivesNoSignalAndDropsTheRestOfAnEarlierOne() {
+        hold()
+        dictation.release()
+        val before = env.signalCancels
+        dictation.close()
+        env.fire(Dictation.TAIL_MS)
+        assertTrue(env.signals.isEmpty())
+        assertEquals(before + 1, env.signalCancels)
+    }
+
+    @Test
+    fun theNextRecordingStartsWithoutTheSignalOfTheLast() {
+        say()
+        val before = env.signalCancels
+        hold()
+        assertEquals(before + 1, env.signalCancels)
+        dictation.release()
+        dictation.press() // during the tail
+        assertEquals(1, env.signals.size)
+        assertEquals(2, env.recognitions.size)
     }
 
     @Test
