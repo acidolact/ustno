@@ -20,15 +20,19 @@ import java.nio.FloatBuffer
  * them, and [Paragraphs] joins the lines. Everything stays on the device, nothing is logged but timings.
  *
  * [maxSide] limits the long side of the image the detector sees (the lines are still read from the full image),
- * a smaller value is faster. Models load on the first call. Calls are served one at a time.
+ * a smaller value is faster. Models load on the first call. Calls are served one at a time; [close] may come at any moment.
  */
 class OnnxOcrEngine(
     private val context: Context,
     private val maxSide: Int = DEFAULT_MAX_SIDE,
     private val threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
 ) : OcrEngine {
-    private val lock = Any()
-    private var closed = false
+    // [runLock] serves one recognition at a time; [state] guards the counters and never waits for a recognition,
+    // so close() returns at once even while a recognition runs, and the models are freed when it is over.
+    private val runLock = Any()
+    private val state = Any()
+    private var active = 0
+    private var closeRequested = false
     private var environment: OrtEnvironment? = null
     private var detector: OrtSession? = null
     private var recognizer: OrtSession? = null
@@ -36,33 +40,59 @@ class OnnxOcrEngine(
     private var decoder: CtcDecoder? = null
 
     override suspend fun recognize(bitmap: Bitmap): List<OcrBlock> = withContext(Dispatchers.Default) {
-        synchronized(lock) {
-            check(!closed) { "engine is closed" }
-            load()
-            run(bitmap)
+        synchronized(state) {
+            check(!closeRequested) { "engine is closed" }
+            active++
+        }
+        try {
+            synchronized(runLock) {
+                check(!synchronized(state) { closeRequested }) { "engine is closed" }
+                load()
+                run(bitmap)
+            }
+        } finally {
+            synchronized(state) {
+                active--
+                if (closeRequested && active == 0) release()
+            }
         }
     }
 
+    /** Safe at any time: the models are freed now, or by the last running recognition when one is going on. */
     override fun close() {
-        synchronized(lock) {
-            closed = true
-            detector?.close()
-            recognizer?.close()
-            detector = null
-            recognizer = null
+        synchronized(state) {
+            closeRequested = true
+            if (active == 0) release()
         }
+    }
+
+    /** Called with [state] held and no recognition running. */
+    private fun release() {
+        detector?.close()
+        recognizer?.close()
+        detector = null
+        recognizer = null
+        decoder = null
     }
 
     private fun load() {
-        if (detector != null) return
+        if (detector != null && recognizer != null) return
         val env = OrtEnvironment.getEnvironment()
         environment = env
         dictionary = CtcDecoder.parseDictionary(readAsset(OcrModelCatalog.dictionary).toString(Charsets.UTF_8))
         OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(threads)
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            detector = env.createSession(readAsset(OcrModelCatalog.detector), options)
-            recognizer = env.createSession(readAsset(OcrModelCatalog.recognizer), options)
+            // both sessions or none: a failure of the second one must not leave the first one open
+            val first = env.createSession(readAsset(OcrModelCatalog.detector), options)
+            val second = try {
+                env.createSession(readAsset(OcrModelCatalog.recognizer), options)
+            } catch (e: Throwable) {
+                first.close()
+                throw e
+            }
+            detector = first
+            recognizer = second
         }
     }
 
