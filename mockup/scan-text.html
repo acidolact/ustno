@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет: сканирование текста с камеры</title>
+<style>
+  :root { --page:#e9edf2; --ink:#1b232c; --muted:#5d6b79; --card:#fff; --line:#c9d2db; --pick:#1f5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; background:var(--page); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 14px; max-width:760px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 22px; margin-bottom:16px; }
+  .group b { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .seg { display:inline-flex; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
+  .seg button { border:0; background:none; padding:7px 12px; font:inherit; color:var(--ink); cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background:var(--pick); color:#fff; }
+  .wrap { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .scroll { max-width:100%; overflow-x:auto; }
+  .notes { max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .notes h2 { font-size:15px; margin:0 0 6px; }
+  .notes p { margin:0 0 10px; }
+  .notes ul { margin:0 0 12px; padding-left:18px; }
+  .notes li { margin-bottom:4px; }
+
+  /* ---- телефон ---- */
+  .phone { --screen:#fff; --panel:#e4e9ee; --key:#fff; --fn:#cdd6de; --text:#17212b; --dim:#66778a; --accent:#2f6fd0; --on:#fff;
+           position:relative; width:372px; height:640px; display:flex; flex-direction:column; border:6px solid #000; border-radius:28px; overflow:hidden;
+           background:var(--screen); color:var(--text); user-select:none; -webkit-user-select:none; }
+  .phone.fold { width:712px; height:600px; }
+  .phone.land { width:760px; height:352px; }
+  .phone.dark { --screen:#101419; --panel:#1b2128; --key:#313b46; --fn:#252d36; --text:#e8eef4; --dim:#8b9aab; --accent:#7fb2ff; --on:#0c1a2e; }
+  .app { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; padding:14px; gap:8px; }
+  .apptitle { margin-bottom:auto; font-size:13px; color:var(--dim); }
+  .field { min-height:56px; max-height:130px; overflow-y:auto; border:1px solid var(--fn); border-radius:14px; padding:10px 12px;
+           font-size:17px; white-space:pre-wrap; overflow-wrap:anywhere; border-color:var(--accent); }
+  .field::after { content:""; display:inline-block; width:2px; height:1.15em; vertical-align:text-bottom; background:var(--accent); animation:blink 1s steps(1) infinite; }
+  .field .ph { color:var(--dim); }
+  @keyframes blink { 50% { opacity:0; } }
+  .land .app { padding:8px 14px; }
+  .land .field { min-height:40px; }
+
+  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  button { font:inherit; }
+
+  /* ---- клавиатура ---- */
+  .kb { background:var(--panel); flex:none; position:relative; }
+  .phone .kb { height:318px; }
+  .phone.fold .kb { height:330px; }
+  .phone.land .kb { height:176px; }
+  .strip { height:48px; display:flex; align-items:center; padding:0 4px; gap:2px; }
+  .strip .words { flex:1; display:flex; justify-content:space-around; color:var(--dim); font-size:15px; min-width:0; overflow:hidden; white-space:nowrap; }
+  .tb { border:0; background:none; color:var(--text); width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .mic { width:46px; height:46px; border-radius:50%; background:var(--accent); color:var(--on); display:flex; align-items:center; justify-content:center; flex:none; }
+  .rows { padding:4px 4px 0; display:flex; flex-direction:column; gap:7px; }
+  .rows div { display:flex; gap:5px; justify-content:center; }
+  .rows i { flex:1; max-width:34px; height:44px; background:var(--key); border-radius:7px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:17px; }
+  .land .rows { gap:4px; } .land .rows i { height:30px; font-size:14px; }
+  .fold .rows i { max-width:52px; }
+
+  /* ---- режим сканирования ---- */
+  .scan { position:absolute; left:0; right:0; bottom:0; background:#000; color:#fff; z-index:5; container-type:inline-size; display:flex; flex-direction:column; --blue:#7fb2ff; }
+  .phone .scan { top:auto; height:318px; }
+  .phone.fold .scan { height:330px; }
+  .phone.land .scan { top:0; height:auto; }       /* в альбомной камера занимает весь экран */
+  .scan[hidden] { display:none; }
+  .scan-body { flex:1; min-height:0; display:flex; }
+  .view { position:relative; flex:1; min-width:0; overflow:hidden; background:#222; }
+  .scene { position:absolute; inset:0; }
+  .scene.monitor { background:radial-gradient(120% 90% at 50% 40%, #2c3a4c, #131a24); }
+  .scene.wall { background:linear-gradient(160deg,#c9b99a,#a89574); }
+  .scene.monitor .txt { color:#d6e3f5; font-family:ui-monospace,monospace; }
+  .scene.wall .txt { color:#26211a; font-weight:600; font-family:Georgia,serif; }
+  .txt { position:absolute; font-size:14px; white-space:nowrap; transform-origin:left center; }
+  .shake { animation:shake 5s ease-in-out infinite; }
+  @keyframes shake { 0%,100% { transform:translate(0,0) rotate(0); } 30% { transform:translate(3px,-2px) rotate(.4deg); } 65% { transform:translate(-2px,2px) rotate(-.3deg); } }
+
+  .box { position:absolute; border:2px solid rgba(255,255,255,.9); border-radius:6px; background:rgba(127,178,255,.18); cursor:pointer; transition:.12s; padding:0; }
+  .box.sel { border-color:var(--blue); background:rgba(127,178,255,.42); box-shadow:0 0 0 2px rgba(127,178,255,.4); }
+  .box.dim { opacity:.25; pointer-events:none; }
+  .box .tick { position:absolute; top:-9px; right:-9px; width:20px; height:20px; border-radius:50%; background:var(--blue); color:#06192f; display:none; align-items:center; justify-content:center; }
+  .box.sel .tick { display:flex; } .box .tick svg { width:13px; height:13px; stroke-width:3; }
+  .sweep { position:absolute; left:0; right:0; height:36%; background:linear-gradient(transparent, rgba(127,178,255,.35), transparent); animation:sweep 1.1s ease-in-out 1; pointer-events:none; }
+  @keyframes sweep { from { top:-36%; } to { top:100%; } }
+  .hintbar { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.6); border-radius:16px; padding:4px 12px; font-size:13px; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis; }
+  .topbtns { position:absolute; top:6px; left:6px; right:6px; display:flex; justify-content:space-between; pointer-events:none; }
+  .topbtns button { pointer-events:auto; }
+  .rb { width:40px; height:40px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .rb[aria-pressed="true"] { background:var(--blue); color:#06192f; }
+  .topbtns .mid { display:flex; gap:6px; }
+  .shutter { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); width:56px; height:56px; border-radius:50%; border:4px solid #fff; background:rgba(255,255,255,.25); padding:0; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .shutter::before { content:""; width:38px; height:38px; border-radius:50%; background:#fff; transition:.1s; }
+  .shutter:active::before { transform:scale(.85); }
+  .shutter.retake { width:auto; height:40px; border-radius:20px; border-width:0; background:rgba(0,0,0,.65); padding:0 16px; gap:8px; }
+  .shutter.retake::before { display:none; }
+  .flashfx { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .flashfx.go { animation:fx .25s ease-out; }
+  @keyframes fx { from { opacity:.85; } to { opacity:0; } }
+  .frozen-tag { position:absolute; left:8px; bottom:14px; background:rgba(0,0,0,.6); border-radius:12px; padding:3px 9px; font-size:12px; }
+  .toast { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); background:#fff; color:#111; border-radius:18px; padding:6px 14px; font-size:14px; opacity:0; transition:.2s; pointer-events:none; white-space:nowrap; }
+  .toast.on { opacity:1; }
+
+  /* нижняя панель (узко) */
+  .bar { flex:none; display:flex; align-items:center; gap:8px; padding:8px 10px; background:#0d1117; }
+  .bar .chips { flex:1; min-width:0; display:flex; gap:6px; overflow:hidden; }
+  .chip { border:1px solid #3a4756; background:none; color:#fff; border-radius:16px; padding:6px 11px; cursor:pointer; white-space:nowrap; font-size:14px; }
+  .chip[aria-pressed="true"] { background:#26364d; border-color:var(--blue); }
+  .ins { border:0; border-radius:22px; background:var(--blue); color:#06192f; font-weight:700; padding:0 18px; height:44px; min-width:112px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .ins:disabled { background:#2a3340; color:#7d8a99; cursor:default; }
+  .xbtn { width:44px; height:44px; border-radius:50%; border:0; background:#232d39; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+
+  /* боковая панель (широко) */
+  .side { display:none; flex:none; width:244px; background:#0d1117; padding:10px; flex-direction:column; gap:8px; }
+  .side h3 { margin:0; font-size:13px; font-weight:600; color:#9fb0c4; }
+  .list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .item { text-align:left; border:1px solid #2c3948; background:#151c25; color:#fff; border-radius:10px; padding:8px 10px; cursor:pointer; display:flex; gap:8px; align-items:center; font-size:14px; min-height:40px; }
+  .item.sel { border-color:var(--blue); background:#1d2e45; }
+  .item.dim { opacity:.3; pointer-events:none; }
+  .item .cb { width:18px; height:18px; border-radius:50%; border:2px solid #5d6b79; flex:none; display:flex; align-items:center; justify-content:center; }
+  .item.sel .cb { background:var(--blue); border-color:var(--blue); color:#06192f; }
+  .item .cb svg { width:11px; height:11px; stroke-width:3.5; display:none; } .item.sel .cb svg { display:block; }
+  .item span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .side .row { display:flex; gap:6px; }
+  .side .ins { flex:1; }
+  .side .chip { flex:none; }
+  @container (min-width:520px) {
+    .side { display:flex; }
+    .bar { display:none; }
+  }
+
+  /* разрешение на камеру */
+  .perm { position:absolute; inset:0; background:#0d1117; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; text-align:center; z-index:2; }
+  .perm svg { width:34px; height:34px; color:var(--blue); }
+  .perm p { margin:0; max-width:300px; font-size:14px; color:#c4d0de; }
+  .perm .ins { height:40px; }
+  .perm small { color:#8b9aab; }
+</style>
+</head>
+<body>
+<h1>Сканирование текста с камеры</h1>
+<p>Кнопка с рамкой-видоискателем на верхней полосе клавиатуры. Нажмите её: камера займёт место клавиш. Текст находится на лету, тапом выбирают нужные блоки, «Вставить» кладёт их в поле. Камера остаётся открытой для следующего фрагмента.</p>
+
+<div class="controls">
+  <div class="group"><b>Экран</b><div class="seg" id="g-dev">
+    <button data-v="portrait" aria-pressed="true">Телефон</button>
+    <button data-v="land" aria-pressed="false">Телефон, альбом</button>
+    <button data-v="fold" aria-pressed="false">Fold раскрыт</button></div></div>
+  <div class="group"><b>Что снимаем</b><div class="seg" id="g-scene">
+    <button data-v="monitor" aria-pressed="true">Монитор</button>
+    <button data-v="wall" aria-pressed="false">Объявление</button></div></div>
+  <div class="group"><b>Тип поля ввода</b><div class="seg" id="g-type">
+    <button data-v="any" aria-pressed="true">Текст</button>
+    <button data-v="phone" aria-pressed="false">Телефон</button>
+    <button data-v="mail" aria-pressed="false">Почта</button></div></div>
+  <div class="group"><b>Тема</b><div class="seg" id="g-theme">
+    <button data-v="light" aria-pressed="true">Светлая</button>
+    <button data-v="dark" aria-pressed="false">Тёмная</button></div></div>
+  <div class="group"><b>Первый запуск</b><div class="seg" id="g-perm">
+    <button data-v="0" aria-pressed="true">Камера разрешена</button>
+    <button data-v="1" aria-pressed="false">Нужно разрешение</button></div></div>
+</div>
+
+<div class="wrap">
+  <div class="scroll"><div class="phone" id="phone">
+    <div class="app"><div class="apptitle">Сообщения · Анна</div><div class="field" id="field"></div></div>
+    <div class="kb" id="kb">
+      <div class="strip">
+        <button class="tb" id="open" aria-label="Сканировать текст"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 10h8M8 14h5"/></svg></button>
+        <button class="tb" aria-label="Буфер"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 3h6v4H9z"/></svg></button>
+        <div class="words"><span>привет</span><span>как</span><span>адрес</span></div>
+        <div class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      </div>
+      <div class="rows" id="rows"></div>
+    </div>
+
+    <!-- режим сканирования -->
+    <div class="scan" id="scan" hidden>
+      <div class="scan-body">
+        <div class="view" id="view">
+          <div class="scene" id="scene"></div>
+          <div class="topbtns">
+            <button class="rb" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <div class="mid">
+              <button class="rb" id="flash" aria-label="Вспышка" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg></button>
+              <button class="rb" id="kbd" aria-label="Вернуть клавиши"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 15h8"/></svg></button>
+            </div>
+          </div>
+          <div class="hintbar" id="hint"></div>
+          <div class="flashfx" id="fx"></div>
+          <button class="shutter" id="shutter" aria-label="Сделать снимок"></button>
+          <div class="toast" id="toast">Вставлено</div>
+          <div class="perm" id="perm" hidden>
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <p><b>Нужен доступ к камере</b></p>
+            <p>Снимок не сохраняется и никуда не отправляется: текст распознаётся на телефоне.</p>
+            <button class="ins" id="allow">Разрешить камеру</button>
+            <small>Можно отказаться: клавиатура продолжит работать как раньше.</small>
+          </div>
+        </div>
+        <div class="side">
+          <h3 id="sideh">Найденный текст</h3>
+          <div class="list" id="list"></div>
+          <div class="row"><button class="chip" id="allS">Выбрать всё</button><button class="ins" id="insS"></button></div>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="chips"><button class="chip" id="allB">Выбрать всё</button></div>
+        <button class="ins" id="insB"></button>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="notes">
+    <h2>Как проверить</h2>
+    <ul>
+      <li>Нажмите кнопку-рамку слева на верхней полосе.</li>
+      <li>Подождите проход луча: блоки обведутся рамками. Тапом выбирайте нужные, «Вставить» кладёт их в поле. Камера остаётся: сканируйте следующий фрагмент.</li>
+      <li>Поставьте тип поля «Телефон» или «Почта»: неподходящие блоки погаснут, подходящие выберутся сами.</li>
+      <li>Переключайте экран: узкий вид с нижней панелью, широкий (альбом и Fold) с боковым списком блоков, он удобнее для попадания пальцем.</li>
+    </ul>
+    <h2>Решения для обсуждения</h2>
+    <ul>
+      <li>Камера занимает место клавиш, поле ввода остаётся видимым: вставленное видно сразу.</li>
+      <li>В альбомной камера на весь экран: клавиатура там и так низкая.</li>
+      <li>Кнопка «клавиши» возвращает буквы, не закрывая сканер, «×» закрывает.</li>
+      <li>Рамки у блоков, а не выделение слов: так проще попасть пальцем и быстрее вставлять.</li>
+      <li>Разрешение на камеру запрашивается при первом нажатии, не при установке.</li>
+    </ul>
+    <p style="font-size:13px;color:var(--muted)">Распознавание здесь нарисовано: на самом деле скорость и точность русского зависят от выбранного движка.</p>
+  </div>
+</div>
+
+<script>
+const SCENES = {
+  monitor: [
+    {t:'Заказ № 48213', k:'any', x:8, y:12, w:46, h:11},
+    {t:'ул. Лесная, 14, кв. 52', k:'any', x:8, y:34, w:62, h:11},
+    {t:'+7 912 345-67-89', k:'phone', x:8, y:56, w:48, h:11},
+    {t:'ivan.petrov@example.com', k:'mail', x:8, y:78, w:68, h:11}
+  ],
+  wall: [
+    {t:'Сдам комнату', k:'any', x:14, y:10, w:48, h:13},
+    {t:'5 000 ₽ в месяц', k:'any', x:14, y:34, w:50, h:12},
+    {t:'+7 903 111-22-33', k:'phone', x:14, y:60, w:52, h:12},
+    {t:'room@example.org', k:'mail', x:14, y:82, w:50, h:10}
+  ]
+};
+const S = {frozen:false, dev:'portrait', scene:'monitor', type:'any', theme:'light', perm:0, granted:true, flash:false, sel:new Set(), text:''};
+const $ = id => document.getElementById(id);
+const check = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+
+// клавиши
+const letters = ['йцукенгшщзх','фывапролджэ','ячсмитьбю'];
+$('rows').innerHTML = letters.map(r => '<div>'+[...r].map(c=>'<i>'+c+'</i>').join('')+'</div>').join('') + '<div><i style="max-width:64px">?123</i><i style="max-width:none;flex:5">&nbsp;</i><i style="max-width:64px">⏎</i></div>';
+
+function seg(id, key, cb){
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x===b));
+    S[key] = b.dataset.v; cb && cb();
+  });
+}
+seg('g-dev','dev', () => { applyDev(); });
+seg('g-scene','scene', () => { S.sel.clear(); S.frozen=false; renderScan(true); });
+seg('g-type','type', () => { S.sel.clear(); autoSelect(); renderScan(); });
+seg('g-theme','theme', () => { $('phone').classList.toggle('dark', S.theme==='dark'); });
+seg('g-perm','perm', () => { S.perm = +S.perm; S.granted = !S.perm; renderScan(); });
+
+function applyDev(){
+  const p = $('phone');
+  p.classList.toggle('land', S.dev==='land');
+  p.classList.toggle('fold', S.dev==='fold');
+  renderScan();
+}
+
+function relevant(b){ return S.type==='any' || b.k===S.type; }
+function autoSelect(){
+  if(S.type==='any') return;
+  SCENES[S.scene].forEach((b,i) => { if(b.k===S.type) S.sel.add(i); });
+}
+function hintText(){
+  if(!S.granted) return '';
+  if(S.frozen) return S.sel.size ? 'Снимок: нажмите «Вставить»' : 'Снимок: коснитесь нужных блоков';
+  if(S.type==='phone') return 'Ищу номера телефонов';
+  if(S.type==='mail') return 'Ищу адреса почты';
+  return S.sel.size ? 'Нажмите «Вставить»' : 'Наведите на текст и коснитесь нужных блоков';
+}
+
+function renderScan(sweep){
+  const blocks = SCENES[S.scene];
+  // сцена
+  $('scene').className = 'scene ' + S.scene;
+  $('scene').innerHTML = '<div class="shake" style="position:absolute;inset:0">' +
+    blocks.map(b => `<div class="txt" style="left:${b.x}%;top:${b.y+1}%;font-size:${S.dev==='land'?18:15}px">${b.t}</div>`).join('') +
+    blocks.map((b,i) => `<button class="box ${S.sel.has(i)?'sel':''} ${relevant(b)?'':'dim'}" data-i="${i}" style="left:calc(${b.x}% - 6px);top:${b.y-1}%;width:${b.w}%;height:${b.h}%"><span class="tick">${check}</span></button>`).join('') +
+    '</div>' + (sweep ? '<div class="sweep"></div>' : '');
+  $('scene').firstChild.classList.toggle('shake', !S.frozen);
+  const sh = $('shutter');
+  sh.className = 'shutter' + (S.frozen ? ' retake' : '');
+  sh.innerHTML = S.frozen ? '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>Переснять' : '';
+  sh.setAttribute('aria-label', S.frozen ? 'Переснять' : 'Сделать снимок');
+  // список (широкий вид)
+  $('list').innerHTML = blocks.map((b,i) => `<button class="item ${S.sel.has(i)?'sel':''} ${relevant(b)?'':'dim'}" data-i="${i}"><span class="cb">${check}</span><span>${b.t}</span></button>`).join('');
+  const n = S.sel.size;
+  [$('insS'),$('insB')].forEach(b => { b.disabled = !n; b.innerHTML = n ? 'Вставить ('+n+')' : 'Вставить'; });
+  $('hint').textContent = hintText();
+  $('hint').style.display = S.granted ? '' : 'none';
+  $('perm').hidden = S.granted;
+  document.querySelectorAll('.topbtns .rb:not(#close)').forEach(b => b.style.visibility = S.granted ? '' : 'hidden');
+}
+
+function toggle(i){
+  const b = SCENES[S.scene][i]; if(!relevant(b)) return;
+  S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i);
+  renderScan();
+}
+$('scene').addEventListener('click', e => { const b = e.target.closest('.box'); if(b) toggle(+b.dataset.i); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if(b) toggle(+b.dataset.i); });
+
+function selectAll(){
+  SCENES[S.scene].forEach((b,i) => { if(relevant(b)) S.sel.add(i); });
+  renderScan();
+}
+$('allS').onclick = selectAll; $('allB').onclick = selectAll;
+
+function insert(){
+  if(!S.sel.size) return;
+  const parts = [...S.sel].sort().map(i => SCENES[S.scene][i].t);
+  S.text += (S.text && !S.text.endsWith('\n') ? ' ' : '') + parts.join(' ');
+  $('field').textContent = S.text;
+  $('field').scrollTop = 9999;
+  S.sel.clear(); autoSelect(); renderScan();
+  const t = $('toast'); t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1400);
+}
+$('insS').onclick = insert; $('insB').onclick = insert;
+
+function open(){
+  $('scan').hidden = false; S.frozen = false;
+  S.sel.clear(); autoSelect(); renderScan(true);
+}
+$('open').onclick = open;
+$('shutter').onclick = () => {
+  if(S.frozen){ S.frozen = false; S.sel.clear(); autoSelect(); renderScan(true); return; }
+  S.frozen = true;
+  const fx = $('fx'); fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go');
+  renderScan(true);
+};
+$('close').onclick = () => { $('scan').hidden = true; };
+$('kbd').onclick = () => { $('scan').hidden = true; };
+$('flash').onclick = e => {
+  S.flash = !S.flash; e.currentTarget.setAttribute('aria-pressed', S.flash);
+  $('view').style.filter = S.flash ? 'brightness(1.25)' : '';
+};
+$('allow').onclick = () => { S.granted = true; S.perm = 0; document.querySelectorAll('#g-perm button').forEach((b,i) => b.setAttribute('aria-pressed', i===0)); renderScan(); };
+
+$('field').innerHTML = '<span class="ph">Сообщение</span>';
+$('field').addEventListener('input', () => {});
+const _set = Object.getOwnPropertyDescriptor(Node.prototype,'textContent').set;
+renderScan();
+</script>
+</body>
+</html>
