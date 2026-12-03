@@ -8,6 +8,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- text scanning: onnxruntime-android declares minSdk 24, the scanner is switched off below that (OcrSupport) -->
+    <uses-sdk tools:overrideLibrary="ai.onnxruntime" />
+
     <uses-permission android:name="android.permission.READ_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />

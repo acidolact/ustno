@@ -15,3 +15,6 @@
 
 # sherpa-onnx (speech recognition): its native code reads fields of these classes by name
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# text scanning (onnxruntime): its native code reads fields and calls methods of these classes by name
+-keep class ai.onnxruntime.** { *; }
