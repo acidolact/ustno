@@ -199,7 +199,7 @@ android {
             // shrinks APK by 3 MB, zipped size unchanged
             useLegacyPackaging = true
             // sherpa-onnx (speech) and onnxruntime-android (text scanning) both ship libonnxruntime.so, see docs/ocr-models.md
-            pickFirsts += "lib/arm64-v8a/libonnxruntime.so"
+            pickFirsts += "lib/*/libonnxruntime.so"
         }
     }
 
