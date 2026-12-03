@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <string name="scan">Сканировать текст</string>
+    <string name="ustno_scan_close">Закрыть</string>
+    <string name="ustno_scan_flash">Вспышка</string>
+    <string name="ustno_scan_keys">Вернуть клавиши</string>
+    <string name="ustno_scan_shutter">Сделать снимок</string>
+    <string name="ustno_scan_retake">Переснять</string>
+    <string name="ustno_scan_select_all">Выбрать всё</string>
+    <string name="ustno_scan_insert">Вставить</string>
+    <string name="ustno_scan_insert_count">Вставить (%1$d)</string>
+    <string name="ustno_scan_found">Найденный текст</string>
+    <string name="ustno_scan_inserted">Вставлено</string>
+    <string name="ustno_scan_hint_aim">Наведите на текст и коснитесь нужных блоков</string>
+    <string name="ustno_scan_hint_picked">Нажмите «Вставить»</string>
+    <string name="ustno_scan_hint_frozen_pick">Снимок: коснитесь нужных блоков</string>
+    <string name="ustno_scan_hint_frozen_picked">Снимок: нажмите «Вставить»</string>
+    <string name="ustno_scan_hint_recognizing">Распознаю…</string>
+    <string name="ustno_scan_hint_nothing">Текст не найден. Нажмите «Переснять»</string>
+    <string name="ustno_scan_hint_error">Не удалось распознать текст</string>
+    <string name="ustno_scan_perm_title">Нужен доступ к камере</string>
+    <string name="ustno_scan_perm_text">Снимок не сохраняется и никуда не отправляется: текст распознаётся на телефоне.</string>
+    <string name="ustno_scan_perm_allow">Разрешить камеру</string>
+    <string name="ustno_scan_perm_note">Можно отказаться: клавиатура продолжит работать как раньше.</string>
+    <string name="ustno_scan_camera_error">Камера недоступна</string>
+    <string name="ustno_scan_sensitive">В полях пароля сканирование выключено</string>
+</resources>

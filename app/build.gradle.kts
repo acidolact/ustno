@@ -101,7 +101,7 @@ android {
         applicationId = "dev.ustno.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
+        versionCode = 4202
         versionName = "4.2"
         ndk {
             abiFilters.clear()
@@ -242,6 +242,12 @@ dependencies {
 
     // speech recognition: the AAR is downloaded and verified by downloadSherpaOnnx
     implementation(files(downloadSherpaOnnx.flatMap { it.outputFile }))
+
+    // camera for scanning text (1.4.x is the last line which supports minSdk 21)
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
 
     // test
     testImplementation(kotlin("test"))

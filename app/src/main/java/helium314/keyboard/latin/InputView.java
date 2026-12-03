@@ -67,6 +67,12 @@ public final class InputView extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(final MotionEvent me) {
+        // the scan screen covers the keyboard and takes its touches itself
+        final View scanView = findViewById(R.id.ustno_scan_view);
+        if (scanView != null && scanView.getVisibility() == VISIBLE) {
+            mActiveForwarder = null;
+            return false;
+        }
         final Rect rect = mInputViewRect;
         getGlobalVisibleRect(rect);
         final int index = me.getActionIndex();

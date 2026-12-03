@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Scanning text with the camera. English and Russian. -->
+    <!-- name of the toolbar key: must stay "scan", it is looked up by the key name -->
+    <string name="scan" tools:keep="@string/scan">Scan text</string>
+    <string name="ustno_scan_close">Close</string>
+    <string name="ustno_scan_flash">Flash</string>
+    <string name="ustno_scan_keys">Show the keys</string>
+    <string name="ustno_scan_shutter">Take a picture</string>
+    <string name="ustno_scan_retake">Retake</string>
+    <string name="ustno_scan_select_all">Select all</string>
+    <string name="ustno_scan_insert">Insert</string>
+    <!-- %1$d: number of picked blocks -->
+    <string name="ustno_scan_insert_count">Insert (%1$d)</string>
+    <string name="ustno_scan_found">Found text</string>
+    <string name="ustno_scan_inserted">Inserted</string>
+    <string name="ustno_scan_hint_aim">Point at text and tap the blocks you need</string>
+    <string name="ustno_scan_hint_picked">Tap “Insert”</string>
+    <string name="ustno_scan_hint_frozen_pick">Picture: tap the blocks you need</string>
+    <string name="ustno_scan_hint_frozen_picked">Picture: tap “Insert”</string>
+    <string name="ustno_scan_hint_recognizing">Recognizing…</string>
+    <string name="ustno_scan_hint_nothing">No text found. Tap “Retake”</string>
+    <string name="ustno_scan_hint_error">Could not recognize the text</string>
+    <string name="ustno_scan_perm_title">Camera access needed</string>
+    <string name="ustno_scan_perm_text">The picture is not saved and is not sent anywhere: the text is recognized on the phone.</string>
+    <string name="ustno_scan_perm_allow">Allow the camera</string>
+    <string name="ustno_scan_perm_note">You can decline: the keyboard keeps working as before.</string>
+    <string name="ustno_scan_camera_error">The camera is not available</string>
+    <string name="ustno_scan_sensitive">Scanning is off in password fields</string>
+</resources>

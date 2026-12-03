@@ -15,4 +15,6 @@
     <include
         android:id="@+id/main_keyboard_frame"
         layout="@layout/main_keyboard_frame" />
+    <!-- scan mode, drawn over the keyboard -->
+    <include layout="@layout/ustno_scan_view" />
 </helium314.keyboard.latin.InputView>
