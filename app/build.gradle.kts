@@ -200,6 +200,8 @@ android {
             useLegacyPackaging = true
             // sherpa-onnx (speech) and onnxruntime-android (text scanning) both ship libonnxruntime.so, see docs/ocr-models.md
             pickFirsts += "lib/*/libonnxruntime.so"
+            // our copy in src/main/jniLibs (see docs/ocr-models.md) wins over the one inside onnxruntime-android
+            pickFirsts += "lib/*/libonnxruntime4j_jni.so"
         }
     }
 
