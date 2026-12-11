@@ -58,6 +58,7 @@
 <div class="notes"><b>Что изменено и почему</b><ul>
 <li>Один стиль: контур, линия одной толщины, скруглённые концы. Сейчас перемешаны залитые и контурные значки разных наборов.</li>
 <li>«Настройки» вместо шестерёнки: ползунки читаются лучше при малом размере и не похожи на значок «Настройки» другого приложения.</li>
+<li>Значка голоса нет: микрофон у нас отдельная кнопка на верхней полосе и всегда включён.</li>
 <li>«Скан» уже нарисован так же: рамка видоискателя со строками текста.</li>
 <li>Значки рисуются как векторы XML внутри проекта, без новых зависимостей. Старые наборы остаются доступны в настройках стиля; новый становится вариантом по умолчанию.</li>
 <li>Спорное: «выделить слово» и «выделить всё» (пунктирная рамка), «вернуть» и «отменить» (стрелки по дуге).</li>
@@ -88,7 +89,7 @@ const NEW = {
 };
 OLD.scan = null; // нарисован нами в T27, берем его же
 const NAMES = {settings:'Настройки',voice:'Голос',scan:'Скан текста',clipboard:'Буфер обмена',undo:'Отменить',redo:'Вернуть',select:'Выделить слово',copy:'Копировать',paste:'Вставить',left:'Влево',right:'Вправо',cut:'Вырезать',selectall:'Выделить всё',emoji:'Эмодзи',incognito:'Инкогнито',numpad:'Цифры',dpad:'Стрелки',onehanded:'Одной рукой',autocorrect:'Автоисправление'};
-const DEFAULT = ['settings','voice','scan','clipboard','undo','redo','select','copy','paste','left','right'];
+const DEFAULT = ['settings','scan','clipboard','undo','redo','select','copy','paste','left','right'];
 
 function oldSvg(k){
   if(k==='scan') return '<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">'+NEW.scan+'</svg>';
@@ -100,7 +101,7 @@ function newSvg(k){ return '<svg viewBox="0 0 24 24">'+NEW[k]+'</svg>'; }
 function btn(k,fn,label){ return '<button class="tb" aria-label="'+label+'" aria-pressed="false">'+fn(k)+'</button>'; }
 document.getElementById('s-old').innerHTML = DEFAULT.map(k=>btn(k,oldSvg,NAMES[k])).join('');
 document.getElementById('s-new').innerHTML = DEFAULT.map(k=>btn(k,newSvg,NAMES[k])).join('');
-document.getElementById('grid').innerHTML = Object.keys(NAMES).map(k =>
+document.getElementById('grid').innerHTML = Object.keys(NAMES).filter(k=>k!=='voice').map(k =>
  '<div class="cell"><div class="nm">'+NAMES[k]+'</div><div class="pair"><div class="kbd old"><button class="tb" aria-pressed="false">'+oldSvg(k)+'</button></div><div class="kbd new"><button class="tb" aria-pressed="false">'+newSvg(k)+'</button></div></div><span>сейчас · новый</span></div>').join('');
 document.addEventListener('click', e => { const b=e.target.closest('.tb'); if(b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); });
 
