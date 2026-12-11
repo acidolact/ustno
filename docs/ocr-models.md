@@ -29,3 +29,8 @@
 Детектор получает кадр с длинной стороной не более 960 px (кратно 32), строки читаются из полного кадра. Один поток работы, не более 60 строк. Для живого режима `FrameGate` пропускает кадры, пока предыдущий не обработан.
 
 Вклад в APK: модели 10,3 МБ (хранятся без сжатия), `libonnxruntime4j_jni.so` и Java-классы около 0,2 МБ, `libonnxruntime.so`: 0 МБ, если выбран файл из sherpa-onnx, и +6,4 МБ (около +2,6 МБ сжатыми), если из onnxruntime-android.
+
+## libonnxruntime4j_jni.so (patched copy)
+`app/src/main/jniLibs/arm64-v8a/libonnxruntime4j_jni.so` is the library from `onnxruntime-android` 1.28.0 (MIT) with one change: the required symbol version `VERS_1.28.0` of `OrtGetApiBase` is renamed to `VERS_1.28.2` (string in `.dynstr` and its ELF hash in `.gnu.version_r`, same length).
+Reason: the APK contains the `libonnxruntime.so` of sherpa-onnx (speech), which exports `OrtGetApiBase@VERS_1.28.2`; the stock JNI asks for `VERS_1.28.0` and the keyboard crashed with `UnsatisfiedLinkError: cannot locate symbol "OrtGetApiBase"` (2026-12-04). Maven has no onnxruntime-android 1.28.2. Both libraries speak C API version 28.
+When sherpa-onnx or onnxruntime-android is updated, check `readelf --dyn-syms` of both files: the version tags must match; then this copy can be dropped.

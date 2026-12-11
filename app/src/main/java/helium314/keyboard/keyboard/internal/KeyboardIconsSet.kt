@@ -23,6 +23,7 @@ class KeyboardIconsSet private constructor() {
         val prefs = context.prefs()
         val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))
         val defaultIds = when (iconStyle) {
+            STYLE_USTNO -> keyboardIconsUstno
             KeyboardTheme.STYLE_HOLO -> keyboardIconsHolo
             KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
             else -> keyboardIconsMaterial
@@ -54,6 +55,7 @@ class KeyboardIconsSet private constructor() {
     }
 
     companion object {
+        const val STYLE_USTNO = "Ustno"
         private val TAG = KeyboardIconsSet::class.simpleName
         const val PREFIX_ICON = "!icon/"
 
@@ -292,11 +294,48 @@ class KeyboardIconsSet private constructor() {
             }
         } }
 
+        private val keyboardIconsUstno by lazy { keyboardIconsMaterial + mapOf(
+            "voice" to R.drawable.ustno_toolbar_voice,
+            "settings" to R.drawable.ustno_toolbar_settings,
+            "clipboard" to R.drawable.ustno_toolbar_clipboard,
+            "undo" to R.drawable.ustno_toolbar_undo,
+            "redo" to R.drawable.ustno_toolbar_redo,
+            "select_word" to R.drawable.ustno_toolbar_select,
+            "copy" to R.drawable.ustno_toolbar_copy,
+            "paste" to R.drawable.ustno_toolbar_paste,
+            "left" to R.drawable.ustno_toolbar_left,
+            "right" to R.drawable.ustno_toolbar_right,
+            "cut" to R.drawable.ustno_toolbar_cut,
+            "select_all" to R.drawable.ustno_toolbar_selectall,
+            "emoji" to R.drawable.ustno_toolbar_emoji,
+            "incognito" to R.drawable.ustno_toolbar_incognito,
+            "numpad" to R.drawable.ustno_toolbar_numpad,
+            "dpad" to R.drawable.ustno_toolbar_dpad,
+            "one_handed" to R.drawable.ustno_toolbar_onehanded,
+            "autocorrect" to R.drawable.ustno_toolbar_autocorrect,
+            "floating" to R.drawable.ustno_toolbar_floating,
+            "split" to R.drawable.ustno_toolbar_split,
+            "clear_clipboard" to R.drawable.ustno_toolbar_clear_clipboard,
+            "close_history" to R.drawable.ustno_toolbar_close_history,
+            "up" to R.drawable.ustno_toolbar_up,
+            "down" to R.drawable.ustno_toolbar_down,
+            "word_left" to R.drawable.ustno_toolbar_word_left,
+            "word_right" to R.drawable.ustno_toolbar_word_right,
+            "page_up" to R.drawable.ustno_toolbar_page_up,
+            "page_down" to R.drawable.ustno_toolbar_page_down,
+            "full_left" to R.drawable.ustno_toolbar_full_left,
+            "full_right" to R.drawable.ustno_toolbar_full_right,
+            "page_start" to R.drawable.ustno_toolbar_page_start,
+            "page_end" to R.drawable.ustno_toolbar_page_end,
+            "background_gathering" to R.drawable.ustno_toolbar_background_gathering,
+        ) }
+
         fun getAllIcons(context: Context): Map<String, List<Int>> {
             // currently active style first
             val iconStyle = context.prefs().getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(context.prefs()))
             val iconsMap = keyboardIconsMaterial.entries.associateTo(HashMap()) { (name, id) ->
                 name to when (iconStyle) {
+                    STYLE_USTNO -> listOfNotNull(keyboardIconsUstno[name], id, keyboardIconsRounded[name], keyboardIconsHolo[name])
                     KeyboardTheme.STYLE_HOLO -> listOfNotNull(keyboardIconsHolo[name], keyboardIconsRounded[name], id)
                     KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id, keyboardIconsHolo[name])
                     else -> listOfNotNull(id, keyboardIconsRounded[name], keyboardIconsHolo[name])
