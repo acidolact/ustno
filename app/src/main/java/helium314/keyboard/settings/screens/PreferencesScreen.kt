@@ -87,7 +87,9 @@ fun PreferencesScreen(
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_preferences),
-        settings = items
+        settings = items,
+        previewScreen = "preferences",
+        previewExpanded = false,
     )
 }
 

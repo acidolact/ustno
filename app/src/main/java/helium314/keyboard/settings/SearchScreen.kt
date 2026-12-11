@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import dev.ustno.keyboard.preview.KeyboardPreviewPanel
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.CloseIcon
@@ -59,6 +60,8 @@ fun SearchSettingsScreen(
     onClickBack: () -> Unit,
     title: String,
     settings: List<Any?>,
+    previewScreen: String? = null, // name of the screen, shows the pinned keyboard preview if not null
+    previewExpanded: Boolean = false, // whether the pinned keyboard preview is open until the user changes it
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
@@ -68,7 +71,8 @@ fun SearchSettingsScreen(
             if (content != null) content()
             else {
                 Scaffold(
-                    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                    bottomBar = { if (previewScreen != null) KeyboardPreviewPanel(previewScreen, previewExpanded) }
                 ) { innerPadding ->
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))

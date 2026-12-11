@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -22,7 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.ustno.keyboard.preview.KeyboardPreview
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.createPrefKeyForBooleanSettings
 import helium314.keyboard.latin.utils.FoldableUtils
@@ -95,6 +97,12 @@ private fun KeyboardScaleDialog(
     var checked by remember { mutableStateOf(dimensions.map { FoldableUtils.isFoldable || !it.contains(foldedString) }) }
     val prefs = ctx.prefs()
     val done = remember { mutableMapOf<String, () -> Unit>() }
+    // current slider values by preference key; they reach the preferences only on "OK", the preview shows them at once
+    val positions = remember {
+        mutableStateMapOf<String, Float>().also { map ->
+            keys.forEachIndexed { i, key -> map[key] = prefs.getFloat(key, defaultValues[i]) }
+        }
+    }
 
     ThreeButtonAlertDialog(
         onDismissRequest = onDismissRequest,
@@ -106,45 +114,54 @@ private fun KeyboardScaleDialog(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge
             ) {
                 val state = rememberScrollState()
-                Column(Modifier.verticalScroll(state)) {
-                    if (dimensions.size > 1) {
-                        dimensions.forEachIndexed { i, dimension ->
-                            // hide "folded" box for non-foldables
-                            if (FoldableUtils.isFoldable || !dimension.contains(foldedString))
-                                DimensionCheckbox(checked[i], dimension) {
-                                    checked = checked.mapIndexed { j, c -> if (i == j) it else c }
-                                }
-                        }
-                    }
-                    variants.forEachIndexed { i, variant ->
-                        val key = keys[i]
-                        var sliderPosition by remember { mutableFloatStateOf(prefs.getFloat(key, defaultValues[i])) }
-                        if (!done.contains(variant))
-                            done[variant] = {
-                                if (sliderPosition == defaultValues[i])
-                                    prefs.edit { remove(key) }
-                                else
-                                    prefs.edit { putFloat(key, sliderPosition) }
+                Column {
+                    KeyboardPreview(
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        overrides = positions,
+                        isDialog = true,
+                        showModeSwitcher = true,
+                    )
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(state)) {
+                        if (dimensions.size > 1) {
+                            dimensions.forEachIndexed { i, dimension ->
+                                // hide "folded" box for non-foldables
+                                if (FoldableUtils.isFoldable || !dimension.contains(foldedString))
+                                    DimensionCheckbox(checked[i], dimension) {
+                                        checked = checked.mapIndexed { j, c -> if (i == j) it else c }
+                                    }
                             }
-                        val forbiddenDimensions = dimensions.filterIndexed { index, _ -> !checked[index] }
-                        val visible = variant.split(SPLIT).none { it in forbiddenDimensions }
-                        // default animations make the dialog flash (see also DictionaryDialog)
-                        AnimatedVisibility(visible, exit = fadeOut(), enter = fadeIn()) {
-                            WithSmallTitle(variant.ifEmpty { stringResource(R.string.button_default) }) {
-                                Slider(
-                                    value = sliderPosition,
-                                    onValueChange = { sliderPosition = it },
-                                    valueRange = range,
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(positionString(sliderPosition))
-                                    TextButton({ sliderPosition = defaultValues[i] }) { Text(stringResource(R.string.button_default)) }
+                        }
+                        variants.forEachIndexed { i, variant ->
+                            val key = keys[i]
+                            val sliderPosition = positions[key] ?: defaultValues[i]
+                            if (!done.contains(variant))
+                                done[variant] = {
+                                    val position = positions[key] ?: defaultValues[i]
+                                    if (position == defaultValues[i])
+                                        prefs.edit { remove(key) }
+                                    else
+                                        prefs.edit { putFloat(key, position) }
                                 }
-                                Spacer(Modifier.height(6.dp))
+                            val forbiddenDimensions = dimensions.filterIndexed { index, _ -> !checked[index] }
+                            val visible = variant.split(SPLIT).none { it in forbiddenDimensions }
+                            // default animations make the dialog flash (see also DictionaryDialog)
+                            AnimatedVisibility(visible, exit = fadeOut(), enter = fadeIn()) {
+                                WithSmallTitle(variant.ifEmpty { stringResource(R.string.button_default) }) {
+                                    Slider(
+                                        value = sliderPosition,
+                                        onValueChange = { positions[key] = it },
+                                        valueRange = range,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(positionString(sliderPosition))
+                                        TextButton({ positions[key] = defaultValues[i] }) { Text(stringResource(R.string.button_default)) }
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                }
                             }
                         }
                     }

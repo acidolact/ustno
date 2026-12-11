@@ -15,6 +15,7 @@ import android.content.res.Resources;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Looper;
 import android.view.ContextThemeWrapper;
 import android.view.inputmethod.EditorInfo;
 
@@ -235,8 +236,24 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
         return sInstance;
     }
 
+    // Values used only while the keyboard preview of the settings builds or draws (main thread, synchronous).
+    // Everybody else, including the real keyboard and background threads, sees the real values.
+    private static volatile SettingsValues sPreviewValues;
+
     public static SettingsValues getValues() {
+        final SettingsValues preview = sPreviewValues;
+        if (preview != null && Looper.myLooper() == Looper.getMainLooper()) {
+            return preview;
+        }
         return sInstance.mSettingsValues;
+    }
+
+    /** Only for dev.ustno.keyboard.preview.PreviewScope. Returns the previously set values, null clears. */
+    @Nullable
+    public static SettingsValues setPreviewValues(@Nullable final SettingsValues values) {
+        final SettingsValues previous = sPreviewValues;
+        sPreviewValues = values;
+        return previous;
     }
 
     public static Context getCurrentContext() {
