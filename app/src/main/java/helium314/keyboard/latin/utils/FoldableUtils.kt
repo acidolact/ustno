@@ -23,7 +23,12 @@ object FoldableUtils {
     var isFoldable = false
         private set
 
+    /** Set only by the settings keyboard preview (dev.ustno.keyboard.preview.PreviewScope) while it builds or draws; null otherwise. */
+    @Volatile
+    var previewFolded: Boolean? = null
+
     var isFolded = false
+        get() = previewFolded ?: field
         private set(value) {
             if (field == value) return
             // we could reload the keyboard at this point, but according to a user this is not necessary

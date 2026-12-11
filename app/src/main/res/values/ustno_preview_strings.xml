@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingTranslation">
+    <!-- Title of the keyboard preview shown in the settings. Translated to Russian only. -->
+    <string name="ustno_preview_title">Keyboard preview</string>
+    <!-- Preview state: as the device is now -->
+    <string name="ustno_preview_mode_current">Now</string>
+    <!-- Preview state: landscape orientation -->
+    <string name="ustno_preview_mode_landscape">Landscape</string>
+    <!-- Preview state: folded foldable phone -->
+    <string name="ustno_preview_mode_folded">Folded</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <string name="ustno_preview_title">Предпросмотр клавиатуры</string>
+    <string name="ustno_preview_mode_current">Сейчас</string>
+    <string name="ustno_preview_mode_landscape">Ландшафт</string>
+    <string name="ustno_preview_mode_folded">Сложен</string>
+</resources>
